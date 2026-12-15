@@ -22,7 +22,7 @@ export default function ApiKeysPage() {
   const authUser = getAuthUser();
   const projectId = authUser?.projectId || "default";
 
-  const { data: keys = [], isLoading } = useQuery({
+  const { data: keys = [], isLoading } = useQuery<ApiKey[]>({
     queryKey: ["apiKeys", projectId],
     queryFn: () => apiFetch(`/projects/${projectId}/api-keys`),
     enabled: !!authUser,

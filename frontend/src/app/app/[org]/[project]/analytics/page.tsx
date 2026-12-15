@@ -60,7 +60,7 @@ export default function AnalyticsPage() {
   const totalEvals = flags.reduce((acc: number, f: any) => acc + getEnvEvals(f), 0);
 
   // Build deterministic 30-day trend curve anchored to real totalEvals
-  const simulatedSeries = [];
+  const simulatedSeries: { date: string; evaluations: number }[] = [];
   const now = new Date();
   const baseDaily = Math.max(1, Math.round(totalEvals / 18));
   for (let i = 29; i >= 0; i--) {

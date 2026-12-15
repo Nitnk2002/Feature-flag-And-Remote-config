@@ -69,7 +69,7 @@ export default function AuditLogsPage() {
       return;
     }
     const header = ["Timestamp", "Actor", "Action", "Target", "Environment"];
-    const rows = filtered.map((l: any) => [
+    const rows: string[][] = filtered.map((l: any) => [
       l.timestamp || l.createdAt || "",
       l.actorName || "",
       l.action || "",

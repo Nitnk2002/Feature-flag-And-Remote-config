@@ -507,7 +507,7 @@ export default function FlagDetailPage({ params }: { params: Promise<{ org: stri
           </div>
         </motion.div>
         );
-      })}
+      })()}
 
       {/* History Tab */}
       {activeTab === "History" && (
