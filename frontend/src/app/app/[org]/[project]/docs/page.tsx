@@ -1,7 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import { BookOpen, Terminal, Monitor, Server } from "lucide-react";
-import { getAuthUser } from "@/lib/api";
+import { API_BASE_URL, getAuthUser } from "@/lib/api";
 import { CodeSnippet } from "@/components/shared/CodeSnippet";
 
 export default function DocsPage() {
@@ -35,7 +35,7 @@ export default function DocsPage() {
         <p className="text-sm text-[var(--muted)]">You can fetch all flags and configs for a project directly via REST.</p>
         <CodeSnippet
           language="bash"
-          code={`curl -X GET "http://localhost:8080/api/projects/${projectId}/flags" \\
+          code={`curl -X GET "${API_BASE_URL}/projects/${projectId}/flags" \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Accept: application/json"`}
         />
@@ -52,7 +52,7 @@ export default function DocsPage() {
           language="typescript"
           code={`import { useEffect, useState } from 'react';
 
-const FLAGFLOW_API = 'http://localhost:8080/api';
+const FLAGFLOW_API = '${API_BASE_URL}';
 const PROJECT_ID = '${projectId}';
 const CLIENT_KEY = 'your_client_side_api_key'; // Safe for browser
 
@@ -98,7 +98,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 
 public class FlagFlowClient {
-    private static final String API_URL = "http://localhost:8080/api/projects/${projectId}";
+    private static final String API_URL = "${API_BASE_URL}/projects/${projectId}";
     private static final String SERVER_KEY = "your_server_api_key";
     
     public FeatureFlag[] getFlags() {

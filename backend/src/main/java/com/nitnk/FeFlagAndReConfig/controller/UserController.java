@@ -377,10 +377,11 @@ public class UserController {
     }
 
     private ResponseCookie buildRefreshCookie(String value, long maxAgeSeconds) {
+        boolean prod = isProdProfile();
         return ResponseCookie.from(REFRESH_COOKIE_NAME, value)
                 .httpOnly(true)
-                .secure(isProdProfile())
-                .sameSite("Lax")
+                .secure(prod)
+                .sameSite(prod ? "None" : "Lax")
                 .path("/api/auth")
                 .maxAge(maxAgeSeconds)
                 .build();

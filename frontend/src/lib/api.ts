@@ -1,4 +1,7 @@
-const BASE_URL = "http://localhost:8080/api";
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api"
+).replace(/\/+$/, "");
+const BASE_URL = API_BASE_URL;
 
 export const getAuthToken = () => {
   if (typeof window !== "undefined") {
