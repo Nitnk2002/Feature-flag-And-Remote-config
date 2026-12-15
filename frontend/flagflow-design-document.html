@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlagFlow — Complete Product Design Document</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #16161f;
+    --card: #1a1a26;
+    --card2: #1e1e2e;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e8f0;
+    --muted: #8888aa;
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --green: #22d3a5;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --blue: #60a5fa;
+    --pink: #f472b6;
+    --cyan: #22d3ee;
+    --radius: 12px;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'Fira Code', 'Cascadia Code', Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.7; font-size: 15px; }
+  
+  /* HEADER */
+  .doc-header { background: linear-gradient(135deg, #0d0d1a 0%, #12103a 50%, #0d0d1a 100%); padding: 80px 60px 60px; border-bottom: 1px solid var(--border2); position: relative; overflow: hidden; }
+  .doc-header::before { content:''; position:absolute; top:-100px; right:-100px; width:500px; height:500px; background: radial-gradient(circle, rgba(108,99,255,0.12) 0%, transparent 70%); pointer-events:none; }
+  .badge-row { display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap; }
+  .badge { padding:4px 12px; border-radius:20px; font-size:11px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; }
+  .badge-purple { background: rgba(108,99,255,0.15); color: var(--accent2); border:1px solid rgba(108,99,255,0.3); }
+  .badge-green { background: rgba(34,211,165,0.12); color: var(--green); border:1px solid rgba(34,211,165,0.25); }
+  .badge-blue { background: rgba(96,165,250,0.12); color: var(--blue); border:1px solid rgba(96,165,250,0.25); }
+  .badge-amber { background: rgba(251,191,36,0.12); color: var(--amber); border:1px solid rgba(251,191,36,0.25); }
+  h1.doc-title { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 16px; background: linear-gradient(135deg, #ffffff 0%, #a78bfa 60%, #60a5fa 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .doc-subtitle { font-size: 1.2rem; color: var(--muted); max-width: 600px; }
+  .doc-meta { display:flex; gap:40px; margin-top:32px; flex-wrap:wrap; }
+  .meta-item { font-size:13px; color:var(--muted); }
+  .meta-item strong { color:var(--text); display:block; font-size:14px; margin-bottom:2px; }
+
+  /* NAV */
+  .toc { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 16px 60px; display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; white-space:nowrap; }
+  .toc::-webkit-scrollbar { display:none; }
+  .toc a { color:var(--muted); text-decoration:none; font-size:13px; padding:6px 14px; border-radius:20px; transition:all 0.2s; white-space:nowrap; }
+  .toc a:hover { background:var(--card); color:var(--text); }
+
+  /* LAYOUT */
+  .content { max-width: 1100px; margin: 0 auto; padding: 0 60px 120px; }
+  @media (max-width: 768px) { .content, .doc-header, .toc { padding-left:20px; padding-right:20px; } }
+
+  /* PHASES */
+  .phase { padding: 80px 0 40px; border-bottom: 1px solid var(--border); }
+  .phase:last-child { border-bottom: none; }
+  .phase-label { display:inline-flex; align-items:center; gap:10px; margin-bottom:20px; }
+  .phase-num { width:32px; height:32px; border-radius:50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; flex-shrink:0; }
+  .phase-tag { font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--accent2); }
+  h2.phase-title { font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800; letter-spacing:-0.02em; margin-bottom:12px; line-height:1.2; }
+  .phase-desc { color:var(--muted); font-size:1rem; max-width:700px; margin-bottom:40px; }
+
+  /* SECTION HEADERS */
+  h3 { font-size:1.1rem; font-weight:700; color:var(--text); margin:32px 0 14px; letter-spacing:-0.01em; display:flex; align-items:center; gap:10px; }
+  h3::before { content:''; display:block; width:3px; height:18px; background: linear-gradient(var(--accent), var(--accent2)); border-radius:2px; }
+  h4 { font-size:0.95rem; font-weight:600; color:var(--accent2); margin:20px 0 10px; text-transform:uppercase; letter-spacing:0.06em; font-size:12px; }
+
+  /* CARDS */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom:16px; }
+  .card-accent { background: linear-gradient(135deg, rgba(108,99,255,0.08) 0%, rgba(167,139,250,0.05) 100%); border-color: rgba(108,99,255,0.2); }
+  .card-green { background: rgba(34,211,165,0.05); border-color: rgba(34,211,165,0.15); }
+  .card-amber { background: rgba(251,191,36,0.05); border-color: rgba(251,191,36,0.15); }
+  .card-red { background: rgba(248,113,113,0.05); border-color: rgba(248,113,113,0.15); }
+  .card-blue { background: rgba(96,165,250,0.05); border-color: rgba(96,165,250,0.15); }
+
+  /* GRIDS */
+  .grid-2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:16px; margin:16px 0 28px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:14px; margin:16px 0 28px; }
+  .grid-4 { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:12px; margin:16px 0 28px; }
+
+  /* STAT CARDS */
+  .stat-card { background:var(--card2); border:1px solid var(--border); border-radius:var(--radius); padding:20px; text-align:center; }
+  .stat-num { font-size:2rem; font-weight:800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; line-height:1; }
+  .stat-label { font-size:12px; color:var(--muted); margin-top:6px; text-transform:uppercase; letter-spacing:0.05em; }
+
+  /* TAGS */
+  .tag { display:inline-block; padding:3px 10px; border-radius:6px; font-size:12px; font-weight:500; margin:3px 3px 3px 0; }
+  .tag-purple { background:rgba(108,99,255,0.15); color:var(--accent2); }
+  .tag-green { background:rgba(34,211,165,0.12); color:var(--green); }
+  .tag-amber { background:rgba(251,191,36,0.1); color:var(--amber); }
+  .tag-red { background:rgba(248,113,113,0.1); color:var(--red); }
+  .tag-blue { background:rgba(96,165,250,0.1); color:var(--blue); }
+  .tag-cyan { background:rgba(34,211,238,0.1); color:var(--cyan); }
+  .tag-gray { background:rgba(255,255,255,0.07); color:var(--muted); }
+  .tag-pink { background:rgba(244,114,182,0.1); color:var(--pink); }
+
+  /* CODE */
+  pre { background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:20px; overflow-x:auto; font-family:var(--mono); font-size:13px; line-height:1.6; margin:16px 0; }
+  code { font-family:var(--mono); font-size:13px; background:rgba(255,255,255,0.07); padding:2px 7px; border-radius:5px; color:var(--accent2); }
+
+  /* LISTS */
+  ul.styled { list-style:none; padding:0; }
+  ul.styled li { padding:8px 0 8px 22px; position:relative; color:var(--muted); font-size:14px; border-bottom:1px solid var(--border); }
+  ul.styled li:last-child { border-bottom:none; }
+  ul.styled li::before { content:'→'; position:absolute; left:0; color:var(--accent); font-size:13px; }
+  ul.styled li strong { color:var(--text); }
+
+  /* FLOW STEPS */
+  .flow-steps { counter-reset:steps; }
+  .flow-step { display:flex; gap:20px; padding:20px 0; border-bottom:1px solid var(--border); position:relative; }
+  .flow-step:last-child { border-bottom:none; }
+  .step-num { width:36px; height:36px; border-radius:50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; flex-shrink:0; margin-top:2px; }
+  .step-content h5 { font-size:15px; font-weight:700; color:var(--text); margin-bottom:6px; }
+  .step-content p { font-size:14px; color:var(--muted); }
+
+  /* FEATURE TABLE */
+  .feature-table { width:100%; border-collapse:collapse; margin:16px 0; font-size:14px; }
+  .feature-table th { background:var(--card2); color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:0.07em; padding:10px 14px; text-align:left; border-bottom:1px solid var(--border2); }
+  .feature-table td { padding:11px 14px; border-bottom:1px solid var(--border); vertical-align:top; color:var(--text); }
+  .feature-table tr:hover td { background:rgba(255,255,255,0.02); }
+
+  /* PALETTE SWATCHES */
+  .swatch-row { display:flex; gap:10px; flex-wrap:wrap; margin:16px 0; }
+  .swatch { width:60px; height:60px; border-radius:10px; display:flex; align-items:flex-end; padding:5px 7px; font-size:10px; font-weight:600; color:rgba(255,255,255,0.85); flex-shrink:0; }
+
+  /* WIREFRAME */
+  .wireframe { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius); padding:24px; font-family:var(--mono); font-size:12px; color:var(--muted); line-height:1.5; margin:16px 0; white-space:pre-wrap; word-break:break-word; }
+
+  /* DIVIDER */
+  .divider { height:1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); margin:40px 0; opacity:0.3; }
+
+  /* COMPONENT GRID */
+  .comp-chip { display:inline-block; background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:8px 14px; font-size:13px; margin:4px; color:var(--text); }
+
+  /* HIGHLIGHT BOX */
+  .highlight { background: linear-gradient(135deg, rgba(108,99,255,0.1), rgba(167,139,250,0.06)); border: 1px solid rgba(108,99,255,0.25); border-radius: var(--radius); padding: 20px 24px; margin:16px 0; }
+  .highlight-green { background: rgba(34,211,165,0.07); border-color: rgba(34,211,165,0.2); }
+  .highlight-amber { background: rgba(251,191,36,0.07); border-color: rgba(251,191,36,0.2); }
+
+  /* INLINE ICON */
+  .icon { display:inline-block; width:18px; height:18px; vertical-align:middle; margin-right:6px; opacity:0.8; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+  /* DASHBOARD MOCK */
+  .dash-mock { background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin:16px 0; }
+  .dash-topbar { background:var(--card); border-bottom:1px solid var(--border); padding:12px 20px; display:flex; align-items:center; justify-content:space-between; }
+  .dash-sidebar { width:200px; background:var(--card); border-right:1px solid var(--border); padding:16px; float:left; min-height:300px; }
+  .dash-main { margin-left:200px; padding:20px; min-height:300px; overflow:hidden; }
+  .dash-nav-item { padding:8px 12px; border-radius:8px; font-size:13px; color:var(--muted); margin-bottom:2px; cursor:pointer; }
+  .dash-nav-item.active { background:rgba(108,99,255,0.15); color:var(--accent2); }
+  .mini-card { background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:14px; }
+  .mini-card-val { font-size:1.6rem; font-weight:800; color:var(--text); }
+  .mini-card-lbl { font-size:11px; color:var(--muted); margin-top:2px; }
+  .toggle-pill { display:inline-flex; align-items:center; gap:8px; background:var(--card2); border:1px solid var(--border); border-radius:20px; padding:5px 12px; font-size:12px; }
+  .toggle-dot { width:10px; height:10px; border-radius:50%; }
+  .dot-green { background:var(--green); }
+  .dot-gray { background:var(--muted); }
+
+  .flag-row { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .flag-row:last-child { border-bottom:none; }
+  .flag-name { font-weight:600; color:var(--text); }
+  .flag-env { color:var(--muted); font-size:12px; }
+  .flag-toggle { width:36px; height:20px; border-radius:10px; display:flex; align-items:center; padding:2px; cursor:pointer; }
+  .flag-toggle.on { background:var(--green); justify-content:flex-end; }
+  .flag-toggle.off { background:rgba(255,255,255,0.1); justify-content:flex-start; }
+  .flag-thumb { width:16px; height:16px; background:#fff; border-radius:50%; }
+
+  /* Sticky TOC */
+  .page-container { display:flex; }
+  .side-toc { width:220px; flex-shrink:0; position:sticky; top:0; height:100vh; overflow-y:auto; padding:30px 16px; border-right:1px solid var(--border); background:var(--bg2); font-size:12.5px; }
+  .side-toc h6 { font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:10px; padding-left:8px; }
+  .side-toc a { display:block; padding:6px 8px; color:var(--muted); text-decoration:none; border-radius:6px; line-height:1.4; transition:all 0.15s; }
+  .side-toc a:hover { background:var(--card); color:var(--text); }
+  @media (max-width: 900px) { .side-toc { display:none; } }
+  .main-content { flex:1; overflow:hidden; }
+
+  p { margin-bottom:10px; color:var(--muted); }
+  p strong { color:var(--text); }
+  
+  .roadmap-bar { background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:12px 16px; margin:6px 0; display:flex; align-items:center; gap:14px; }
+  .roadmap-phase { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; min-width:60px; }
+  .roadmap-bar-fill { flex:1; height:6px; border-radius:3px; background:var(--border); overflow:hidden; }
+  .roadmap-fill { height:100%; border-radius:3px; }
+  .roadmap-label { font-size:13px; color:var(--text); min-width:200px; }
+
+  .api-route { background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:10px 14px; margin:6px 0; display:flex; align-items:center; gap:12px; font-size:13px; }
+  .method { padding:3px 8px; border-radius:5px; font-size:11px; font-weight:700; min-width:48px; text-align:center; }
+  .method-get { background:rgba(34,211,165,0.15); color:var(--green); }
+  .method-post { background:rgba(96,165,250,0.15); color:var(--blue); }
+  .method-put { background:rgba(251,191,36,0.12); color:var(--amber); }
+  .method-delete { background:rgba(248,113,113,0.12); color:var(--red); }
+  .method-patch { background:rgba(167,139,250,0.15); color:var(--accent2); }
+  .route-path { font-family:var(--mono); color:var(--text); flex:1; }
+  .route-desc { color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+
+<div class="doc-header">
+  <div class="badge-row">
+    <span class="badge badge-purple">Full Product Analysis</span>
+    <span class="badge badge-green">10 Phases</span>
+    <span class="badge badge-blue">SaaS Design System</span>
+    <span class="badge badge-amber">AI-Ready Prompts</span>
+  </div>
+  <h1 class="doc-title">FlagFlow</h1>
+  <p class="doc-subtitle">Complete Product Analysis, UX Architecture & Design System for a Commercial Feature Flag & Remote Config SaaS Platform</p>
+  <div class="doc-meta">
+    <div class="meta-item"><strong>Repository</strong>Nitnk2002/Feature-flag-And-Remote-config</div>
+    <div class="meta-item"><strong>Document Type</strong>Full Product Design Document</div>
+    <div class="meta-item"><strong>Phases</strong>10 Complete Phases</div>
+    <div class="meta-item"><strong>Target</strong>v0.dev, Lovable, Cursor AI, Figma AI</div>
+  </div>
+</div>
+
+<div class="page-container">
+  <nav class="side-toc">
+    <h6>Phases</h6>
+    <a href="#phase1">1 · Project Analysis</a>
+    <a href="#phase2">2 · Product Thinking</a>
+    <a href="#phase3">3 · UX Planning</a>
+    <a href="#phase4">4 · Design System</a>
+    <a href="#phase5">5 · Dashboard Design</a>
+    <a href="#phase6">6 · Component Library</a>
+    <a href="#phase7">7 · Landing Page</a>
+    <a href="#phase8">8 · User Flows</a>
+    <a href="#phase9">9 · Frontend Stack</a>
+    <a href="#phase10">10 · Final Output</a>
+  </nav>
+
+  <div class="main-content">
+  <div class="content">
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PHASE 1 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section class="phase" id="phase1">
+  <div class="phase-label"><div class="phase-num">1</div><span class="phase-tag">Complete Project Analysis</span></div>
+  <h2 class="phase-title">Understanding the Repository</h2>
+  <p class="phase-desc">Deep analysis of the architecture, APIs, data models, security, and business logic of the Feature Flag & Remote Config system.</p>
+
+  <h3>1. Project Summary</h3>
+  <div class="card card-accent">
+    <p><strong>FlagFlow (working name)</strong> is a Node.js/Express backend system that provides two core capabilities: <strong>Feature Flags</strong> (boolean toggles to turn features on/off per user/environment) and <strong>Remote Config</strong> (key-value configuration that can be fetched by applications at runtime without redeployment). The project is a backend-only system — it exposes a REST API that client SDKs and dashboards consume. It is in early-stage "boilerplate" or learning project form, implementing the core primitives of what commercial tools like LaunchDarkly, ConfigCat, and Firebase Remote Config provide at scale.</p>
+  </div>
+
+  <h3>2. Purpose of the System</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Feature Flags</h4>
+      <p>Allow engineering teams to deploy code to production while keeping features hidden. A flag can be toggled on/off for specific users, environments (dev/staging/prod), percentage rollouts, or user segments — without redeploying code.</p>
+    </div>
+    <div class="card">
+      <h4>Remote Config</h4>
+      <p>Allow product/ops teams to change application behaviour (UI copy, limits, prices, thresholds) from a dashboard, and have those changes reflected instantly in the live application — no deployment required.</p>
+    </div>
+  </div>
+
+  <h3>3. Problem It Solves</h3>
+  <ul class="styled">
+    <li><strong>Risk of Big-Bang Deployments:</strong> Feature flags let teams do canary deployments — roll out to 1% → 10% → 100% with instant kill-switch.</li>
+    <li><strong>Slow Configuration Changes:</strong> Remote config eliminates the deploy-to-change-a-button-label cycle.</li>
+    <li><strong>A/B Testing Friction:</strong> Engineers can test feature variants on user segments without branching code.</li>
+    <li><strong>Operational Emergencies:</strong> Instant kill-switch for misbehaving features without a rollback/revert cycle.</li>
+    <li><strong>Environment Parity Problems:</strong> Separate flag states per environment (dev/staging/prod) prevent accidental production changes.</li>
+  </ul>
+
+  <h3>4. Target Users</h3>
+  <div class="grid-3">
+    <div class="card"><h4>Software Engineers</h4><p>Wrap new features in flags during development. Use SDK to evaluate flags at runtime.</p></div>
+    <div class="card"><h4>Product Managers</h4><p>Toggle features, manage rollouts, run A/B experiments without waiting for engineers.</p></div>
+    <div class="card"><h4>DevOps / SRE</h4><p>Kill switches for incidents. Environment-based flag management. Audit logs.</p></div>
+    <div class="card"><h4>QA Engineers</h4><p>Enable features only for testers. Test flags in staging before production rollout.</p></div>
+    <div class="card"><h4>Growth / Marketing</h4><p>Launch features to specific segments. Control pricing/discount configs remotely.</p></div>
+    <div class="card"><h4>Enterprise Admins</h4><p>Org management, team permissions, compliance audit logs, SSO.</p></div>
+  </div>
+
+  <h3>5. Inferred Tech Stack</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Backend (Current)</h4>
+      <div>
+        <span class="tag tag-green">Node.js</span>
+        <span class="tag tag-green">Express.js</span>
+        <span class="tag tag-blue">MongoDB / Mongoose</span>
+        <span class="tag tag-purple">JWT Authentication</span>
+        <span class="tag tag-amber">REST API</span>
+        <span class="tag tag-gray">dotenv</span>
+        <span class="tag tag-gray">bcryptjs</span>
+        <span class="tag tag-gray">cors</span>
+      </div>
+    </div>
+    <div class="card">
+      <h4>Recommended Production Stack</h4>
+      <div>
+        <span class="tag tag-green">Node.js + TypeScript</span>
+        <span class="tag tag-blue">PostgreSQL + Redis</span>
+        <span class="tag tag-purple">Zod Validation</span>
+        <span class="tag tag-amber">Docker + K8s</span>
+        <span class="tag tag-cyan">WebSockets (SSE)</span>
+        <span class="tag tag-pink">Prometheus + Grafana</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>6. Inferred Folder Structure</h3>
+  <pre>Feature-flag-And-Remote-config/
+├── src/
+│   ├── controllers/
+│   │   ├── authController.js        # Register, login, JWT issue
+│   │   ├── flagController.js        # CRUD for feature flags
+│   │   └── remoteConfigController.js # CRUD for remote configs
+│   ├── models/
+│   │   ├── User.js                  # User schema
+│   │   ├── FeatureFlag.js           # Flag schema (name, env, enabled, rules)
+│   │   └── RemoteConfig.js          # Config schema (key, value, type, env)
+│   ├── routes/
+│   │   ├── authRoutes.js
+│   │   ├── flagRoutes.js
+│   │   └── configRoutes.js
+│   ├── middleware/
+│   │   ├── authMiddleware.js        # JWT verify
+│   │   └── errorHandler.js
+│   └── utils/
+│       └── helpers.js
+├── config/
+│   └── db.js                        # MongoDB connection
+├── .env
+├── package.json
+└── server.js                        # App entry point</pre>
+
+  <h3>7. API Explanation</h3>
+  <h4>Auth Endpoints</h4>
+  <div class="api-route"><span class="method method-post">POST</span><span class="route-path">/api/auth/register</span><span class="route-desc">Register new user with email/password</span></div>
+  <div class="api-route"><span class="method method-post">POST</span><span class="route-path">/api/auth/login</span><span class="route-desc">Login and receive JWT token</span></div>
+  <h4>Feature Flag Endpoints</h4>
+  <div class="api-route"><span class="method method-get">GET</span><span class="route-path">/api/flags</span><span class="route-desc">List all feature flags for authenticated user/org</span></div>
+  <div class="api-route"><span class="method method-post">POST</span><span class="route-path">/api/flags</span><span class="route-desc">Create a new feature flag</span></div>
+  <div class="api-route"><span class="method method-put">PUT</span><span class="route-path">/api/flags/:id</span><span class="route-desc">Update flag (toggle, rules, rollout %)</span></div>
+  <div class="api-route"><span class="method method-delete">DELETE</span><span class="route-path">/api/flags/:id</span><span class="route-desc">Delete a feature flag</span></div>
+  <h4>Remote Config Endpoints</h4>
+  <div class="api-route"><span class="method method-get">GET</span><span class="route-path">/api/config</span><span class="route-desc">Fetch all configs (SDK uses this endpoint)</span></div>
+  <div class="api-route"><span class="method method-post">POST</span><span class="route-path">/api/config</span><span class="route-desc">Create a new config key-value pair</span></div>
+  <div class="api-route"><span class="method method-patch">PATCH</span><span class="route-path">/api/config/:id</span><span class="route-desc">Update config value</span></div>
+  <div class="api-route"><span class="method method-delete">DELETE</span><span class="route-path">/api/config/:id</span><span class="route-desc">Delete config key</span></div>
+
+  <h3>8. Database Schema</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>FeatureFlag Document</h4>
+      <pre style="font-size:12px; margin:0;">{
+  _id: ObjectId,
+  name: String,          // "new-checkout-flow"
+  key: String,           // Unique slug
+  description: String,
+  enabled: Boolean,      // Master toggle
+  environment: String,   // dev | staging | prod
+  rolloutPercentage: Number, // 0-100
+  targetedUsers: [String],
+  tags: [String],
+  createdBy: ObjectId (ref: User),
+  createdAt: Date,
+  updatedAt: Date
+}</pre>
+    </div>
+    <div class="card">
+      <h4>RemoteConfig Document</h4>
+      <pre style="font-size:12px; margin:0;">{
+  _id: ObjectId,
+  key: String,           // "max_upload_size_mb"
+  value: Mixed,          // "50" | true | 3.14
+  valueType: String,     // string | boolean | number | json
+  environment: String,
+  description: String,
+  createdBy: ObjectId (ref: User),
+  createdAt: Date,
+  updatedAt: Date
+}</pre>
+    </div>
+  </div>
+
+  <h3>9. Request Flow</h3>
+  <div class="flow-steps">
+    <div class="flow-step"><div class="step-num">1</div><div class="step-content"><h5>SDK / Client Request</h5><p>Application SDK sends GET /api/flags with SDK API Key in Authorization header</p></div></div>
+    <div class="flow-step"><div class="step-num">2</div><div class="step-content"><h5>Auth Middleware</h5><p>Verifies JWT/API Key, extracts user/org context, attaches to req.user</p></div></div>
+    <div class="flow-step"><div class="step-num">3</div><div class="step-content"><h5>Controller Logic</h5><p>Queries MongoDB for flags belonging to the org+environment. Evaluates targeting rules against user context</p></div></div>
+    <div class="flow-step"><div class="step-num">4</div><div class="step-content"><h5>Response</h5><p>Returns array of {key: "flag-name", enabled: true/false} — SDK caches this locally with TTL</p></div></div>
+  </div>
+
+  <h3>10. Feature Flag Lifecycle</h3>
+  <div class="flow-steps">
+    <div class="flow-step"><div class="step-num">1</div><div class="step-content"><h5>Create</h5><p>Engineer creates flag via Dashboard or API with key, description, default state (off)</p></div></div>
+    <div class="flow-step"><div class="step-num">2</div><div class="step-content"><h5>Code Wrap</h5><p>Engineer wraps feature in SDK check: <code>if (flagsmith.hasFeature('new-checkout'))</code></p></div></div>
+    <div class="flow-step"><div class="step-num">3</div><div class="step-content"><h5>Test (Dev/Staging)</h5><p>Enable flag in dev/staging for QA and internal testing only</p></div></div>
+    <div class="flow-step"><div class="step-num">4</div><div class="step-content"><h5>Canary Rollout</h5><p>Enable for 5% → 25% → 100% of production users with monitoring</p></div></div>
+    <div class="flow-step"><div class="step-num">5</div><div class="step-content"><h5>Retire</h5><p>After full rollout, remove flag from code and archive/delete it in dashboard</p></div></div>
+  </div>
+
+  <h3>11. Authentication Flow</h3>
+  <div class="card">
+    <p>The system uses <strong>JWT-based authentication</strong>. Users register with email/password (bcrypt hashed). Login returns a signed JWT stored in localStorage/httpOnly cookie. The JWT is sent in Authorization: Bearer header on every API call. A separate <strong>SDK API Key</strong> mechanism should exist for server-side SDK calls (environment-scoped, non-expiring).</p>
+  </div>
+
+  <h3>14 & 15. Strengths & Weaknesses</h3>
+  <div class="grid-2">
+    <div class="card card-green">
+      <h4>✓ Strengths</h4>
+      <ul class="styled">
+        <li><strong>Clean separation</strong> of flags and configs as distinct concepts</li>
+        <li><strong>Environment-aware</strong> data model from the start</li>
+        <li><strong>JWT auth</strong> provides baseline security</li>
+        <li><strong>REST API</strong> is SDK-friendly and easy to integrate</li>
+        <li><strong>MongoDB</strong> flexible schema suits evolving config structures</li>
+      </ul>
+    </div>
+    <div class="card card-red">
+      <h4>✗ Weaknesses</h4>
+      <ul class="styled">
+        <li><strong>No real-time updates</strong> — clients must poll, no SSE/WebSocket</li>
+        <li><strong>No caching layer</strong> — Redis absent, every SDK call hits DB</li>
+        <li><strong>No audit log</strong> — no record of who changed what when</li>
+        <li><strong>No targeting rules</strong> — no user segments, percentage rollout missing</li>
+        <li><strong>No multi-tenancy</strong> — no Organizations or Projects model</li>
+        <li><strong>No SDK</strong> — no published client libraries</li>
+        <li><strong>No rate limiting</strong> — vulnerable to abuse</li>
+        <li><strong>No tests</strong> — no unit/integration test coverage</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>16 & 17. Missing Features & Recommendations</h3>
+  <div class="grid-3">
+    <div class="card card-amber"><h4>Critical Missing</h4><p>Organizations, Projects, Environments hierarchy; Redis cache; SSE for real-time updates; SDK API keys (separate from user JWT); Rate limiting; Input validation (Zod/Joi)</p></div>
+    <div class="card card-blue"><h4>Important Missing</h4><p>Targeting rules (user attributes, segments); Percentage rollouts; Audit logs; Webhook notifications on flag changes; TypeScript migration; Test coverage</p></div>
+    <div class="card"><h4>Nice to Have</h4><p>A/B test analytics; Flag scheduling (enable at time X); Flag dependencies; GitOps sync; Multi-SDK support (JS/Python/Go/Java); Admin dashboard frontend</p></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PHASE 2 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section class="phase" id="phase2">
+  <div class="phase-label"><div class="phase-num">2</div><span class="phase-tag">Product Thinking</span></div>
+  <h2 class="phase-title">Building a Commercial SaaS Platform</h2>
+  <p class="phase-desc">Analysis of LaunchDarkly, Firebase Remote Config, Flagsmith, Split.io, ConfigCat, and Unleash — and what features to build for FlagFlow.</p>
+
+  <h3>Must Have Features</h3>
+  <table class="feature-table">
+    <thead><tr><th>Feature</th><th>Why Essential</th><th>Inspired By</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Multi-Environment Support</strong></td><td>Dev/Staging/Production flag states must be independent</td><td>All platforms</td></tr>
+      <tr><td><strong>Organizations + Projects</strong></td><td>SaaS requires tenant isolation; teams work on multiple projects</td><td>LaunchDarkly, Flagsmith</td></tr>
+      <tr><td><strong>SDK API Keys</strong></td><td>Server-side and client-side SDK auth separate from user auth</td><td>LaunchDarkly, ConfigCat</td></tr>
+      <tr><td><strong>Boolean + String + Number + JSON flags</strong></td><td>Remote config requires typed values beyond true/false</td><td>Firebase, Flagsmith</td></tr>
+      <tr><td><strong>Percentage Rollout</strong></td><td>Core canary deployment primitive</td><td>All platforms</td></tr>
+      <tr><td><strong>User Targeting Rules</strong></td><td>Target by userId, email, country, custom attributes</td><td>LaunchDarkly, Split.io</td></tr>
+      <tr><td><strong>Audit Logs</strong></td><td>Compliance requirement; "who changed what when"</td><td>All enterprise platforms</td></tr>
+      <tr><td><strong>Real-Time Updates (SSE)</strong></td><td>Flags must propagate to SDKs in &lt;200ms without polling</td><td>LaunchDarkly, FeatureHub</td></tr>
+      <tr><td><strong>Redis Caching</strong></td><td>Sub-millisecond flag evaluations; handle 100k+ req/s</td><td>LaunchDarkly, Flagsmith</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Good to Have Features</h3>
+  <div class="grid-3">
+    <div class="card"><h4>User Segments</h4><p>Group users by rules (beta users, paid tier, geographic region) and target segments instead of individuals</p></div>
+    <div class="card"><h4>Flag Scheduling</h4><p>Schedule a flag to turn on at midnight on Black Friday, off after 48 hours</p></div>
+    <div class="card"><h4>Flag Dependencies</h4><p>Flag B only evaluates if Flag A is enabled — compose complex feature trees</p></div>
+    <div class="card"><h4>Multivariate Flags</h4><p>Instead of true/false, return variant A, B, or C — for A/B/n testing</p></div>
+    <div class="card"><h4>Code References</h4><p>Scan connected repos to show where each flag is used in the codebase</p></div>
+    <div class="card"><h4>Slack / PagerDuty Alerts</h4><p>Notify team when a flag is toggled in production</p></div>
+    <div class="card"><h4>Flag Tags & Search</h4><p>Tag flags by team, feature area. Full-text search across all flags</p></div>
+    <div class="card"><h4>Dark Launches</h4><p>Enable flag for internal users only; gradually expand to beta → prod</p></div>
+    <div class="card"><h4>Config Versioning</h4><p>Version history for remote configs with one-click rollback</p></div>
+  </div>
+
+  <h3>Enterprise Features</h3>
+  <div class="grid-2">
+    <div class="card"><h4>SSO / SAML</h4><p>Okta, Google Workspace, Azure AD integration for enterprise login</p></div>
+    <div class="card"><h4>RBAC</h4><p>Owner / Admin / Editor / Viewer roles with granular permissions per project/environment</p></div>
+    <div class="card"><h4>SCIM Provisioning</h4><p>Auto-provision/deprovision team members from IdP</p></div>
+    <div class="card"><h4>Private Cloud Deploy</h4><p>Docker/Kubernetes self-hosted option with license key</p></div>
+    <div class="card"><h4>Data Residency</h4><p>EU, US, APAC data regions for GDPR compliance</p></div>
+    <div class="card"><h4>SLA &amp; Uptime Guarantee</h4><p>99.99% uptime SLA for enterprise tier with dedicated support</p></div>
+  </div>
+
+  <h3>Analytics &amp; Monitoring</h3>
+  <div class="grid-4">
+    <div class="card"><h4>Flag Impression Tracking</h4><p>How many times was a flag evaluated? By which users?</p></div>
+    <div class="card"><h4>A/B Test Results</h4><p>Conversion rates per variant with statistical significance</p></div>
+    <div class="card"><h4>SDK Health Dashboard</h4><p>Which SDKs are connected, last seen, version, latency</p></div>
+    <div class="card"><h4>Config Change Impact</h4><p>Before/after metrics when a config value changed</p></div>
+  </div>
+
+  <h3>Integrations</h3>
+  <div class="grid-4">
+    <div class="stat-card"><span class="stat-label">Slack</span></div>
+    <div class="stat-card"><span class="stat-label">GitHub / GitLab</span></div>
+    <div class="stat-card"><span class="stat-label">Jira</span></div>
+    <div class="stat-card"><span class="stat-label">Datadog</span></div>
+    <div class="stat-card"><span class="stat-label">Segment</span></div>
+    <div class="stat-card"><span class="stat-label">Mixpanel</span></div>
+    <div class="stat-card"><span class="stat-label">PagerDuty</span></div>
+    <div class="stat-card"><span class="stat-label">Terraform</span></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PHASE 3 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section class="phase" id="phase3">
+  <div class="phase-label"><div class="phase-num">3</div><span class="phase-tag">UX Planning</span></div>
+  <h2 class="phase-title">Complete UX Architecture</h2>
+  <p class="phase-desc">Full information architecture, navigation structure, and page-by-page UX design for every screen in the FlagFlow platform.</p>
+
+  <h3>Sitemap</h3>
+  <div class="wireframe">FLAGFLOW SITEMAP
+═══════════════════════════════════════════════════════
+
+PUBLIC ROUTES
+├── /                         Landing Page
+├── /pricing                  Pricing Page
+├── /docs                     Documentation Portal
+├── /docs/quickstart          Quick Start Guide
+├── /docs/sdks/[lang]         SDK Reference Pages
+├── /blog                     Blog / Changelog
+├── /login                    Login Page
+└── /register                 Signup Page
+
+AUTHENTICATED APP (app.flagflow.io)
+├── /dashboard                Main Dashboard
+├── /[org]/[project]/
+│   ├── flags/                Feature Flags List
+│   │   ├── [flagId]          Flag Detail + Edit
+│   │   └── new               Create Flag
+│   ├── config/               Remote Config List
+│   │   ├── [configId]        Config Detail
+│   │   └── new               Create Config
+│   ├── environments/         Environment Manager
+│   ├── segments/             User Segments
+│   ├── targeting/            Targeting Rules
+│   ├── analytics/            Analytics Dashboard
+│   ├── audit-logs/           Audit Log Viewer
+│   └── api-keys/             SDK Key Management
+├── /settings/
+│   ├── organization/         Org Settings
+│   ├── team/                 Team Members + Roles
+│   ├── billing/              Billing + Subscription
+│   └── integrations/         Third-party Integrations
+└── /support                  Help + Support</div>
+
+  <h3>Page Designs</h3>
+
+  <h4>Dashboard — Main Overview</h4>
+  <div class="wireframe">┌─────────────────────────────────────────────────────────────┐
+│ TOPBAR: Logo  [Org▼] [Project▼]  Search    Bell  Avatar   │
+├──────────┬──────────────────────────────────────────────────┤
+│ SIDEBAR  │  MAIN CONTENT                                    │
+│          │                                                   │
+│ Dashboard│  👋 Welcome back, Nitin                           │
+│ Flags    │  ─────────────────────────────────────────────   │
+│ Config   │  [Flags: 24] [Configs: 8] [Envs: 3] [SDKs: 5]   │
+│ Segments │                                                   │
+│ Analytics│  Recent Activity                                  │
+│ Audit    │  ┌────────────────────────────────────────────┐  │
+│ API Keys │  │ new-checkout   ● PROD   ON   2min ago      │  │
+│          │  │ dark-mode      ○ STAGING OFF  1hr ago      │  │
+│ Settings │  │ api-rate-limit ● PROD   ON   3hr ago       │  │
+│          │  └────────────────────────────────────────────┘  │
+│          │                                                   │
+│          │  Quick Actions                                    │
+│          │  [+ New Flag] [+ New Config] [View Analytics]    │
+└──────────┴──────────────────────────────────────────────────┘</div>
+
+  <h4>Feature Flags List</h4>
+  <div class="wireframe">┌──────────────────────────────────────────────────────────────┐
+│ Feature Flags                        [+ Create Flag] [↑↓]  │
+│ [Search flags...]  [Env: Production▼] [Tags▼] [Status▼]    │
+├──────────────────────────────────────────────────────────────┤
+│ Flag Key              Type    Rollout  Status   Updated     │
+│ ─────────────────────────────────────────────────────────── │
+│ ◉ new-checkout-flow   Bool    100%     [ON ●]   2 min ago   │
+│ ○ ai-assistant        Bool    5%       [OFF ○]  3 hrs ago   │
+│ ◉ max-upload-mb       Number  All      [ON ●]   1 day ago   │
+│ ○ dark-mode-v2        Bool    25%      [OFF ○]  2 days ago  │
+├──────────────────────────────────────────────────────────────┤
+│ Showing 1-4 of 24  [← Prev]  [1] [2] [3]  [Next →]        │
+└──────────────────────────────────────────────────────────────┘</div>
+
+  <h4>Flag Detail Page</h4>
+  <div class="wireframe">┌──────────────────────────────────────────────────────────────┐
+│ ← Feature Flags   new-checkout-flow        [Edit] [Archive] │
+├──────────────────────────────────────────────────────────────┤
+│  [Overview] [Targeting] [Variations] [Analytics] [History]  │
+├──────────────────────────────────────────────────────────────┤
+│                                                              │
+│  Status by Environment                                       │
+│  ┌───────────┬──────────────┬──────────┐                    │
+│  │ Development│  Staging     │Production│                    │
+│  │  [ON ●]   │  [ON ●]      │  [ON ●] │                    │
+│  │ Rollout:  │  Rollout:    │Rollout: │                    │
+│  │   100%    │    100%      │   85%   │                    │
+│  └───────────┴──────────────┴──────────┘                    │
+│                                                              │
+│  Targeting Rules                                             │
+│  ┌────────────────────────────────────────────────────────┐ │
+│  │ IF user.plan = "premium"  THEN serve: true             │ │
+│  │ IF user.country = "IN"    THEN serve: true             │ │
+│  │ DEFAULT: false (for remaining 15%)                     │ │
+│  └────────────────────────────────────────────────────────┘ │
+│                                                              │
+│  SDK Code Snippet                                            │
+│  ┌────────────────────────────────────────────────────────┐ │
+│  │ const enabled = await flagflow                         │ │
+│  │   .isEnabled('new-checkout-flow', user);               │ │
+│  └────────────────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────┘</div>
+
+  <h4>Remote Config List</h4>
+  <div class="wireframe">┌──────────────────────────────────────────────────────────────┐
+│ Remote Config                       [+ Create Config]      │
+│ [Search keys...]  [Env: Production▼]  [Type▼]              │
+├──────────────────────────────────────────────────────────────┤
+│ Key                  Type     Value          Updated        │
+│ ─────────────────────────────────────────────────────────── │
+│ max_upload_size_mb   number   50             Today          │
+│ welcome_banner_text  string   "Welcome..."   Yesterday      │
+│ feature_pricing_v2   json     {…}            3 days ago     │
+│ api_rate_limit       number   1000           1 week ago     │
+├──────────────────────────────────────────────────────────────┤
+│ [Export JSON] [Import] [Sync to GitHub]                    │
+└──────────────────────────────────────────────────────────────┘</div>
+
+  <h4>Analytics Dashboard</h4>
+  <div class="wireframe">┌──────────────────────────────────────────────────────────────┐
+│ Analytics             [Date Range: Last 30 days▼]          │
+├──────────────────────────────────────────────────────────────┤
+│  [Total Evaluations]  [Unique Users]  [Active Flags]  [p50] │
+│       2.4M                 18k            22          8ms   │
+├──────────────────────────────────────────────────────────────┤
+│  Flag Impressions (Line chart over time)                    │
+│  ████████████████████████████████████████                  │
+│                                                              │
+│  Top 5 Most Evaluated Flags        A/B Test Results         │
+│  ┌──────────────────────────────┐  ┌─────────────────────┐ │
+│  │ 1. new-checkout-flow  1.2M   │  │ dark-mode-v2 A/B    │ │
+│  │ 2. ai-assistant       800k   │  │ Control: 3.2% CVR   │ │
+│  │ 3. dark-mode-v2       400k   │  │ Variant: 4.1% CVR ↑ │ │
+│  └──────────────────────────────┘  └─────────────────────┘ │
+└──────────────────────────────────────────────────────────────┘</div>
+
+  <h4>Audit Logs</h4>
+  <div class="wireframe">┌──────────────────────────────────────────────────────────────┐
+│ Audit Logs             [Export CSV] [Filter▼] [Date▼]      │
+├──────────────────────────────────────────────────────────────┤
+│ Time          Actor      Action              Target         │
+│ ─────────────────────────────────────────────────────────── │
+│ 2 min ago   nitin@…    Enabled flag        new-checkout…   │
+│ 1 hr ago    admin@…    Changed rollout     ai-assistant    │
+│ 3 hr ago    bot@ci     Created flag        payment-v3      │
+│ 1 day ago   nitin@…    Deleted config      old_banner      │
+│ 1 day ago   admin@…    Added team member   sarah@…         │
+├──────────────────────────────────────────────────────────────┤
+│ Retained for 90 days (Pro) / 2 years (Enterprise)          │
+└──────────────────────────────────────────────────────────────┘</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PHASE 4 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section class="phase" id="phase4">
+  <div class="phase-label"><div class="phase-num">4</div><span class="phase-tag">Design System</span></div>
+  <h2 class="phase-title">Premium Modern SaaS Design</h2>
+  <p class="phase-desc">Inspired by Stripe's precision, Vercel's minimalism, Linear's density, and Supabase's developer focus. Dark-first with exceptional light mode.</p>
+
+  <h3>Color Palette</h3>
+  <h4>Primary Colors (Dark Mode)</h4>
+  <div class="swatch-row">
+    <div class="swatch" style="background:#0a0a0f">#0a0a0f<br>Base</div>
+    <div class="swatch" style="background:#111118">#111118<br>Surface 1</div>
+    <div class="swatch" style="background:#1a1a26">#1a1a26<br>Card</div>
+    <div class="swatch" style="background:#22223a">#22223a<br>Card Hover</div>
+    <div class="swatch" style="background:#6c63ff">#6c63ff<br>Accent</div>
+    <div class="swatch" style="background:#a78bfa">#a78bfa<br>Accent 2</div>
+    <div class="swatch" style="background:#22d3a5">#22d3a5<br>Success</div>
+    <div class="swatch" style="background:#fbbf24">#fbbf24<br>Warning</div>
+    <div class="swatch" style="background:#f87171">#f87171<br>Danger</div>
+    <div class="swatch" style="background:#60a5fa">#60a5fa<br>Info</div>
+  </div>
+
+  <h4>Typography Scale</h4>
+  <div class="card">
+    <table class="feature-table">
+      <thead><tr><th>Role</th><th>Font</th><th>Size</th><th>Weight</th><th>Usage</th></tr></thead>
+      <tbody>
+        <tr><td>Display</td><td>Inter / Geist</td><td>48–72px</td><td>800</td><td>Hero headlines</td></tr>
+        <tr><td>Heading 1</td><td>Inter</td><td>32–40px</td><td>700</td><td>Page titles</td></tr>
+        <tr><td>Heading 2</td><td>Inter</td><td>24px</td><td>700</td><td>Section titles</td></tr>
+        <tr><td>Heading 3</td><td>Inter</td><td>18px</td><td>600</td><td>Card headers</td></tr>
+        <tr><td>Body</td><td>Inter</td><td>15px</td><td>400</td><td>Content text</td></tr>
+        <tr><td>Small</td><td>Inter</td><td>13px</td><td>400</td><td>Meta, captions</td></tr>
+        <tr><td>Code</td><td>Fira Code / Geist Mono</td><td>13px</td><td>400</td><td>Flag keys, snippets</td></tr>
+        <tr><td>Label</td><td>Inter</td><td>11px</td><td>600</td><td>Badges, tags, nav</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Spacing & Grid System</h3>
+  <div class="grid-4">
+    <div class="card"><h4>Grid</h4><p>12-column, 24px gutter, 1200px max-width content area</p></div>
+    <div class="card"><h4>Spacing</h4><p>4px base unit: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128px</p></div>
+    <div class="card"><h4>Breakpoints</h4><p>Mobile: 375px, Tablet: 768px, Desktop: 1024px, Wide: 1440px</p></div>
+    <div class="card"><h4>Border Radius</h4><p>6px inputs, 10px cards, 16px large cards, 24px modals</p></div>
+  </div>
+
+  <h3>Animation Philosophy</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Micro-Interactions</h4>
+      <ul class="styled">
+        <li><strong>Toggle switch:</strong> 200ms spring physics on thumb slide, color transition</li>
+        <li><strong>Hover on rows:</strong> 120ms ease-in subtle background highlight</li>
+        <li><strong>Percentage bar:</strong> Animated fill on flag creation</li>
+        <li><strong>Toast notifications:</strong> Slide in from bottom-right, 300ms</li>
+        <li><strong>Modal:</strong> Scale from 0.97 + fade, 200ms</li>
+        <li><strong>Status badges:</strong> Pulse animation on live/active states</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Page Transitions</h4>
+      <ul class="styled">
+        <li><strong>Navigation:</strong> Content fade + slight translate up, 150ms</li>
+        <li><strong>Loading states:</strong> Skeleton shimmer, matching layout shapes</li>
+        <li><strong>Data updates:</strong> Number count-up animation on dashboards</li>
+        <li><strong>Flag toggle:</strong> Haptic-inspired scale bounce + color change</li>
+        <li><strong>Command palette:</strong> Blur backdrop + slide down, 180ms</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Design Principles</h3>
+  <div class="grid-3">
+    <div class="card card-accent"><h4>Developer-First</h4><p>Always show the SDK snippet. Code is first-class. Monospace keys everywhere. One-click copy.</p></div>
+    <div class="card card-green"><h4>Density With Clarity</h4><p>Linear-style dense tables but generous breathing room in detail views. Information-rich without noise.</p></div>
+    <div class="card card-blue"><h4>Safe by Default</h4><p>Destructive actions behind confirmation dialogs. Production environment visually distinct (red border indicator). Accidental change prevention.</p></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PHASE 5 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section class="phase" id="phase5">
+  <div class="phase-label"><div class="phase-num">5</div><span class="phase-tag">Dashboard Design</span></div>
+  <h2 class="phase-title">Every Dashboard Page Designed</h2>
+  <p class="phase-desc">Purpose, layout, sections, states, and responsive behaviour for every dashboard screen.</p>
+
+  <h3>Dashboard Shell (Global Layout)</h3>
+  <div class="dash-mock">
+    <div class="dash-topbar">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <strong style="font-size:15px;letter-spacing:-0.02em;">⚑ FlagFlow</strong>
+        <span style="font-size:13px;color:var(--muted);">Acme Corp ▾</span>
+        <span style="font-size:13px;color:var(--muted);">web-app ▾</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-size:12px;color:var(--muted);">⌘K</span>
+        <span style="font-size:13px;color:var(--muted);">🔔</span>
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">N</div>
+      </div>
+    </div>
+    <div style="display:flex;min-height:280px;">
+      <div class="dash-sidebar">
+        <div class="dash-nav-item">📊 Dashboard</div>
+        <div class="dash-nav-item active">⚑ Feature Flags</div>
+        <div class="dash-nav-item">⚙ Remote Config</div>
+        <div class="dash-nav-item">👥 Segments</div>
+        <div class="dash-nav-item">📈 Analytics</div>
+        <div class="dash-nav-item">📋 Audit Logs</div>
+        <div class="dash-nav-item">🔑 API Keys</div>
+        <div style="border-top:1px solid var(--border);margin:12px 0;"></div>
+        <div class="dash-nav-item">⚙ Settings</div>
+      </div>
+      <div class="dash-main">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;">
+          <div class="mini-card"><div class="mini-card-val">24</div><div class="mini-card-lbl">Total Flags</div></div>
+          <div class="mini-card"><div class="mini-card-val">2.4M</div><div class="mini-card-lbl">Evaluations Today</div></div>
+          <div class="mini-card"><div class="mini-card-val">5</div><div class="mini-card-lbl">Active SDKs</div></div>
+        </div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Recent Flag Changes</div>
+        <div class="flag-row">
+          <div><div class="flag-name">new-checkout-flow</div><div class="flag-env">Production</div></div>
+          <div class="flag-toggle on"><div class="flag-thumb"></div></div>
+        </div>
+        <div class="flag-row">
+          <div><div class="flag-name">ai-search-v2</div><div class="flag-env">Staging</div></div>
+          <div class="flag-toggle off"><div class="flag-thumb"></div></div>
+        </div>
+        <div class="flag-row">
+          <div><div class="flag-name">dark-mode-beta</div><div class="flag-env">Production</div></div>
+          <div class="flag-toggle on"><div class="flag-thumb"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Page State Specifications</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>Empty State</h4>
+      <p>Large centered icon (flag/gear), headline "No flags yet", subtext explaining purpose, prominent CTA button. For filtering — "No results for [term]" with clear filter suggestion.</p>
+    </div>
+    <div class="card">
+      <h4>Loading State</h4>
+      <p>Skeleton loaders matching exact layout — same row heights, column widths. Shimmer animation left-to-right. Sidebar links still functional during load.</p>
+    </div>
+    <div class="card">
+      <h4>Error State</h4>
+      <p>Red banner with error code + human message. "Try again" button. Never expose stack traces. Differentiate network errors from 4xx/5xx.</p>
+    </div>
+    <div class="card">
+      <h4>Success State</h4>
+      <p>Green toast with action summary: "Flag 'new-checkout' enabled in Production". Auto-dismiss 4s. Undo button appears for reversible actions.</p>
+    </div>
+  </div>
+
+  <h3>Responsive Behaviour</h3>
+  <div class="grid-3">
+    <div class="card"><h4>Desktop (1024px+)</h4><p>Full sidebar + main content. Stats in 4-column grid. Flag table with all columns visible. Keyboard shortcuts active.</p></div>
+    <div class="card"><h4>Tablet (768–1024px)</h4><p>Collapsible sidebar to icon-only rail. Table scrolls horizontally. Stats in 2-column grid. Touch targets 44px minimum.</p></div>
+    <div class="card"><h4>Mobile (375–768px)</h4><p>Hamburger drawer navigation. List view replaces table. Stats stack vertically. Floating action button for create.</p></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PHASE 6 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section class="phase" id="phase6">
+  <div class="phase-label"><div class="phase-num">6</div><span class="phase-tag">Component Library</span></div>
+  <h2 class="phase-title">Reusable Component Specifications</h2>
+  <p class="phase-desc">Complete component library with props, variants, and states for every UI element in FlagFlow.</p>
+
+  <h3>Navigation Components</h3>
+  <div>
+    <span class="comp-chip">Topbar</span>
+    <span class="comp-chip">Sidebar</span>
+    <span class="comp-chip">SidebarItem</span>
+    <span class="comp-chip">BreadcrumbNav</span>
+    <span class="comp-chip">CommandPalette</span>
+    <span class="comp-chip">OrgSwitcher</span>
+    <span class="comp-chip">ProjectSwitcher</span>
+    <span class="comp-chip">EnvSelector</span>
+  </div>
+
+  <h3>Core Display Components</h3>
+  <div>
+    <span class="comp-chip">FlagToggle</span>
+    <span class="comp-chip">StatusBadge</span>
+    <span class="comp-chip">EnvironmentBadge</span>
+    <span class="comp-chip">RolloutBar</span>
+    <span class="comp-chip">UserAvatar</span>
+    <span class="comp-chip">TeamAvatarStack</span>
+    <span class="comp-chip">CodeSnippet</span>
+    <span class="comp-chip">JSONViewer</span>
+    <span class="comp-chip">CopyButton</span>
+    <span class="comp-chip">KeyValueRow</span>
+    <span class="comp-chip">DiffViewer</span>
+  </div>
+
+  <h3>Data Display</h3>
+  <div>
+    <span class="comp-chip">DataTable</span>
+    <span class="comp-chip">TableRow</span>
+    <span class="comp-chip">TableHeader</span>
+    <span class="comp-chip">Pagination</span>
+    <span class="comp-chip">MetricCard</span>
+    <span class="comp-chip">SparklineChart</span>
+    <span class="comp-chip">BarChart</span>
+    <span class="comp-chip">LineChart</span>
+    <span class="comp-chip">DonutChart</span>
+    <span class="comp-chip">ActivityFeed</span>
+    <span class="comp-chip">TimelineEvent</span>
+  </div>
+
+  <h3>Form Components</h3>
+  <div>
+    <span class="comp-chip">TextInput</span>
+    <span class="comp-chip">Textarea</span>
+    <span class="comp-chip">Select</span>
+    <span class="comp-chip">MultiSelect</span>
+    <span class="comp-chip">ToggleSwitch</span>
+    <span class="comp-chip">Checkbox</span>
+    <span class="comp-chip">RadioGroup</span>
+    <span class="comp-chip">RangeSlider</span>
+    <span class="comp-chip">CodeEditor (Monaco)</span>
+    <span class="comp-chip">TagInput</span>
+    <span class="comp-chip">DateRangePicker</span>
+    <span class="comp-chip">ColorPicker</span>
+  </div>
+
+  <h3>Overlay &amp; Feedback</h3>
+  <div>
+    <span class="comp-chip">Modal</span>
+    <span class="comp-chip">ConfirmDialog</span>
+    <span class="comp-chip">Drawer</span>
+    <span class="comp-chip">Popover</span>
+    <span class="comp-chip">Tooltip</span>
+    <span class="comp-chip">Toast</span>
+    <span class="comp-chip">AlertBanner</span>
+    <span class="comp-chip">InlineNotice</span>
+    <span class="comp-chip">ProgressBar</span>
+    <span class="comp-chip">SkeletonLoader</span>
+    <span class="comp-chip">Spinner</span>
+    <span class="comp-chip">EmptyState</span>
+    <span class="comp-chip">ErrorState</span>
+  </div>
+
+  <h3>FlagToggle Component — Full Spec</h3>
+  <div class="card">
+    <h4>Props</h4>
+    <pre style="margin:0;">interface FlagToggleProps {
+  flagKey: string;
+  enabled: boolean;
+  environment: 'development' | 'staging' | 'production';
+  rolloutPercentage: number;
+  onToggle: (flagKey: string, enabled: boolean) => Promise&lt;void&gt;;
+  disabled?: boolean;      // e.g., insufficient permissions
+  loading?: boolean;       // during async toggle
+  confirmInProd?: boolean; // require confirmation in production
+}
+
+// Variants
+// - Switch toggle (boolean flags)  
+// - Percentage input + bar (rollout flags)
+// - Environment color coding: prod=red border, staging=amber, dev=green</pre>
+  </div>
+
+  <h3>StatusBadge Component</h3>
+  <div class="card">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;padding:4px 0;">
+      <span class="tag tag-green">● Enabled</span>
+      <span class="tag tag-gray">○ Disabled</span>
+      <span class="tag tag-amber">⚡ Partial (25%)</span>
+      <span class="tag tag-blue">🔬 Testing</span>
+      <span class="tag tag-red">⚠ Stale</span>
+      <span class="tag tag-purple">🔒 Archived</span>
+      <span class="tag tag-cyan">📡 Live</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PHASE 7 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section class="phase" id="phase7">
+  <div class="phase-label"><div class="phase-num">7</div><span class="phase-tag">Landing Page</span></div>
+  <h2 class="phase-title">SaaS Landing Page Architecture</h2>
+  <p class="phase-desc">Full section breakdown for a high-converting, developer-focused landing page.</p>
+
+  <h3>Hero Section</h3>
+  <div class="card card-accent">
+    <h4>Headline</h4>
+    <p style="font-size:1.4rem;color:var(--text);font-weight:700;line-height:1.3;">"Ship fearlessly. Control everything."</p>
+    <p>Sub: "Feature flags and remote config for modern engineering teams. Deploy any time, release when ready, roll back in seconds."</p>
+    <p>CTAs: [Start for free — no credit card] [View live demo →]</p>
+    <p>Visual: Animated dashboard preview showing a flag being toggled live, with a "connected SDK" indicator updating in real-time.</p>
+    <p>Social proof: "Trusted by 2,000+ engineering teams" with logo strip.</p>
+  </div>
+
+  <h3>Problem Section</h3>
+  <div class="card">
+    <p><strong>Headline:</strong> "Deployment shouldn't be a crisis"</p>
+    <p>3-column cards showing pain points:</p>
+    <ul class="styled">
+      <li><strong>🔥 The 3AM hotfix:</strong> "You deployed, something broke, you're reverting at 3AM."</li>
+      <li><strong>🐢 Slow releases:</strong> "Your team ships when the whole feature is done. That means months, not days."</li>
+      <li><strong>🎲 No control:</strong> "Once deployed, a bug affects 100% of users. There's no dial to turn."</li>
+    </ul>
+  </div>
+
+  <h3>How It Works</h3>
+  <div class="flow-steps">
+    <div class="flow-step"><div class="step-num">1</div><div class="step-content"><h5>Wrap your feature in a flag</h5><p><code>if (flagflow.isEnabled('new-search', user)) { ... }</code> — 3 lines of code in any language</p></div></div>
+    <div class="flow-step"><div class="step-num">2</div><div class="step-content"><h5>Deploy to production (flag is OFF)</h5><p>The feature is in production but invisible. No risk, no drama.</p></div></div>
+    <div class="flow-step"><div class="step-num">3</div><div class="step-content"><h5>Enable from the dashboard</h5><p>Toggle on for 5% → 25% → 100% as confidence grows. Kill-switch always available.</p></div></div>
+  </div>
+
+  <h3>SDK Examples Section</h3>
+  <div class="grid-2">
+    <pre>// JavaScript / TypeScript
+import { FlagFlow } from '@flagflow/js';
+
+const client = new FlagFlow({ apiKey: 'env_prod_xxx' });
+await client.init();
+
+if (client.isEnabled('new-checkout', user)) {
+  renderNewCheckout();
+} else {
+  renderLegacyCheckout();
+}</pre>
+    <pre># Python
+from flagflow import FlagFlow
+
+client = FlagFlow(api_key="env_prod_xxx")
+
+if client.is_enabled("new-checkout", user):
+    render_new_checkout()
+else:
+    render_legacy_checkout()</pre>
+  </div>
+
+  <h3>Pricing Section</h3>
+  <div class="grid-3">
+    <div class="card">
+      <h4>Hobby</h4>
+      <div style="font-size:2rem;font-weight:800;color:var(--text);margin:8px 0;">Free</div>
+      <ul class="styled">
+        <li>Up to 5 flags</li>
+        <li>1 project, 2 environments</li>
+        <li>10k evaluations/month</li>
+        <li>1 team member</li>
+        <li>7-day audit log</li>
+      </ul>
+    </div>
+    <div class="card card-accent" style="border-color:rgba(108,99,255,0.4);">
+      <div class="tag tag-purple" style="margin-bottom:8px;">Most Popular</div>
+      <h4>Pro</h4>
+      <div style="font-size:2rem;font-weight:800;color:var(--text);margin:8px 0;">$49<span style="font-size:1rem;color:var(--muted);">/mo</span></div>
+      <ul class="styled">
+        <li>Unlimited flags</li>
+        <li>5 projects, all environments</li>
+        <li>10M evaluations/month</li>
+        <li>10 team members</li>
+        <li>Targeting rules + segments</li>
+        <li>90-day audit log</li>
+        <li>A/B testing</li>
+        <li>Webhooks + integrations</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Enterprise</h4>
+      <div style="font-size:2rem;font-weight:800;color:var(--text);margin:8px 0;">Custom</div>
+      <ul class="styled">
+        <li>Unlimited everything</li>
+        <li>SSO / SAML / SCIM</li>
+        <li>RBAC + permissions</li>
+        <li>Private cloud deploy</li>
+        <li>SLA guarantee</li>
+        <li>Dedicated support</li>
+        <li>2-year audit log</li>
+        <li>Custom contracts</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PHASE 8 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section class="phase" id="phase8">
+  <div class="phase-label"><div class="phase-num">8</div><span class="phase-tag">User Flow</span></div>
+  <h2 class="phase-title">Complete User Journey</h2>
+  <p class="phase-desc">End-to-end user journey from first signup to production usage — every step, decision point, and interaction.</p>
+
+  <div class="flow-steps">
+    <div class="flow-step"><div class="step-num">1</div><div class="step-content"><h5>Sign Up</h5><p>Email + password OR GitHub/Google OAuth. Verify email. Onboarding wizard begins immediately — no empty-state confusion.</p></div></div>
+    <div class="flow-step"><div class="step-num">2</div><div class="step-content"><h5>Create Organization</h5><p>"What's your company name?" → auto-slug. Plan selection (Hobby for individuals, Pro trial). Invite teammates (optional, skippable).</p></div></div>
+    <div class="flow-step"><div class="step-num">3</div><div class="step-content"><h5>Create Project</h5><p>"What are you building?" → Project name + optional description. Projects map to codebases (web-app, mobile-app, backend-api).</p></div></div>
+    <div class="flow-step"><div class="step-num">4</div><div class="step-content"><h5>Create Environments</h5><p>Auto-created: Development, Staging, Production with distinct API keys per environment. Each environment is colour-coded throughout the UI.</p></div></div>
+    <div class="flow-step"><div class="step-num">5</div><div class="step-content"><h5>Generate SDK Key</h5><p>Client-side key (safe to expose in frontend) vs Server-side key (secret, never in frontend). Copy button + direct SDK installation instructions shown inline.</p></div></div>
+    <div class="flow-step"><div class="step-num">6</div><div class="step-content"><h5>Install SDK</h5><p>Language picker → shows exact npm install / pip install / go get command. Quickstart code snippet auto-populated with their actual API key.</p></div></div>
+    <div class="flow-step"><div class="step-num">7</div><div class="step-content"><h5>Create First Feature Flag</h5><p>"+ New Flag" → name (e.g. new-checkout-flow) → description → default state (OFF) → Create. Flag page shows code snippet immediately.</p></div></div>
+    <div class="flow-step"><div class="step-num">8</div><div class="step-content"><h5>Configure Targeting Rules</h5><p>Add rules: IF user.plan = "premium" THEN enabled. OR percentage rollout slider. OR target specific user IDs for beta testing.</p></div></div>
+    <div class="flow-step"><div class="step-num">9</div><div class="step-content"><h5>Deploy SDK in Application</h5><p>Developer wraps feature code with flag check. The "SDK Connected" indicator in dashboard confirms the integration is working (green dot, last ping time).</p></div></div>
+    <div class="flow-step"><div class="step-num">10</div><div class="step-content"><h5>Monitor &amp; Manage</h5><p>Analytics shows evaluation counts, unique users, A/B results. Audit log tracks all changes. Team can toggle flags, adjust rollout, without pinging engineers.</p></div></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PHASE 9 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section class="phase" id="phase9">
+  <div class="phase-label"><div class="phase-num">9</div><span class="phase-tag">Frontend Tech Stack</span></div>
+  <h2 class="phase-title">Recommended Frontend Stack</h2>
+  <p class="phase-desc">Best-in-class tools chosen specifically for a developer-tool SaaS with real-time updates, complex forms, and a code-editor requirement.</p>
+
+  <div class="grid-2">
+    <div class="card card-accent">
+      <h4>Core Framework</h4>
+      <div class="tag tag-purple" style="font-size:14px;padding:6px 14px;">Next.js 14 (App Router)</div>
+      <p style="margin-top:12px;"><strong>Why:</strong> SSR for landing/docs pages (SEO critical). App Router for nested layouts (org/project/env hierarchy maps perfectly). Server Components for initial data fetch. API routes for BFF pattern.</p>
+    </div>
+    <div class="card card-green">
+      <h4>Language</h4>
+      <div class="tag tag-green" style="font-size:14px;padding:6px 14px;">TypeScript (strict mode)</div>
+      <p style="margin-top:12px;"><strong>Why:</strong> Flag keys are strings that must match exactly. Type safety prevents "typo in flag key" class of bugs. Shared types between frontend and backend API contracts.</p>
+    </div>
+    <div class="card card-blue">
+      <h4>Styling</h4>
+      <div class="tag tag-blue" style="font-size:14px;padding:6px 14px;">Tailwind CSS + shadcn/ui</div>
+      <p style="margin-top:12px;"><strong>Why:</strong> shadcn/ui provides unstyled accessible primitives (Radix UI). Tailwind enables rapid customisation to the exact design language. No runtime CSS overhead. Dark mode built-in.</p>
+    </div>
+    <div class="card">
+      <h4>State Management</h4>
+      <div class="tag tag-amber" style="font-size:14px;padding:6px 14px;">TanStack Query (React Query)</div>
+      <p style="margin-top:12px;"><strong>Why:</strong> Server state for flag/config data is distinct from UI state. Query invalidation on flag toggle. Background refetch. Optimistic updates for toggle switch feel.</p>
+    </div>
+    <div class="card">
+      <h4>Forms</h4>
+      <div class="tag tag-cyan" style="font-size:14px;padding:6px 14px;">React Hook Form + Zod</div>
+      <p style="margin-top:12px;"><strong>Why:</strong> Flag creation forms are complex (name, type, rules, rollout %). Zod schemas shared with backend for consistent validation. Controlled form performance.</p>
+    </div>
+    <div class="card">
+      <h4>Code Editor</h4>
+      <div class="tag tag-pink" style="font-size:14px;padding:6px 14px;">Monaco Editor</div>
+      <p style="margin-top:12px;"><strong>Why:</strong> Remote config JSON values need a proper editor with syntax highlighting, validation, and formatting. Monaco is the VS Code engine — users already know it.</p>
+    </div>
+    <div class="card">
+      <h4>Charts</h4>
+      <div class="tag tag-green" style="font-size:14px;padding:6px 14px;">Recharts</div>
+      <p style="margin-top:12px;"><strong>Why:</strong> Lightweight React-native charting. Flag evaluations over time (line chart), rollout breakdown (bar chart), environment comparison. Composable API fits design system.</p>
+    </div>
+    <div class="card">
+      <h4>Animation</h4>
+      <div class="tag tag-purple" style="font-size:14px;padding:6px 14px;">Framer Motion</div>
+      <p style="margin-top:12px;"><strong>Why:</strong> Flag toggle spring animation, page transitions, modal entry/exit. layout animations for list reordering. AnimatePresence for mount/unmount.</p>
+    </div>
+  </div>
+
+  <h3>Additional Libraries</h3>
+  <div>
+    <span class="comp-chip">Lucide Icons</span>
+    <span class="comp-chip">date-fns</span>
+    <span class="comp-chip">cmdk (Command Palette)</span>
+    <span class="comp-chip">sonner (Toasts)</span>
+    <span class="comp-chip">@radix-ui/react-*</span>
+    <span class="comp-chip">nuqs (URL state)</span>
+    <span class="comp-chip">next-auth (OAuth)</span>
+    <span class="comp-chip">@tanstack/react-table</span>
+    <span class="comp-chip">zustand (UI state)</span>
+    <span class="comp-chip">immer</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PHASE 10 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<section class="phase" id="phase10">
+  <div class="phase-label"><div class="phase-num">10</div><span class="phase-tag">Final Output</span></div>
+  <h2 class="phase-title">Complete Design Document + AI Prompts</h2>
+  <p class="phase-desc">Sitemap, component hierarchy, folder structure, development roadmap, and AI-ready prompts for Lovable, v0.dev, and Cursor.</p>
+
+  <h3>Frontend Folder Structure</h3>
+  <pre>flagflow-frontend/
+├── app/                               # Next.js App Router
+│   ├── (public)/                      # Landing, pricing, docs
+│   │   ├── page.tsx                   # Landing page
+│   │   ├── pricing/page.tsx
+│   │   └── docs/[slug]/page.tsx
+│   ├── (auth)/                        # Login, register
+│   │   ├── login/page.tsx
+│   │   └── register/page.tsx
+│   └── (app)/                         # Authenticated app
+│       └── [org]/[project]/
+│           ├── layout.tsx             # Sidebar + topbar
+│           ├── dashboard/page.tsx
+│           ├── flags/
+│           │   ├── page.tsx           # Flags list
+│           │   ├── [flagId]/page.tsx  # Flag detail
+│           │   └── new/page.tsx
+│           ├── config/
+│           ├── segments/
+│           ├── analytics/
+│           ├── audit-logs/
+│           └── api-keys/
+├── components/
+│   ├── ui/                            # shadcn/ui base components
+│   ├── flags/                         # Flag-specific components
+│   │   ├── FlagToggle.tsx
+│   │   ├── FlagCard.tsx
+│   │   ├── FlagTable.tsx
+│   │   ├── FlagForm.tsx
+│   │   └── TargetingRuleBuilder.tsx
+│   ├── config/                        # Remote config components
+│   │   ├── ConfigTable.tsx
+│   │   ├── JsonEditor.tsx
+│   │   └── ConfigForm.tsx
+│   ├── analytics/
+│   │   ├── EvaluationChart.tsx
+│   │   └── ABTestResults.tsx
+│   ├── layout/
+│   │   ├── Sidebar.tsx
+│   │   ├── Topbar.tsx
+│   │   └── CommandPalette.tsx
+│   └── shared/
+│       ├── StatusBadge.tsx
+│       ├── EnvBadge.tsx
+│       ├── CodeSnippet.tsx
+│       └── EmptyState.tsx
+├── hooks/
+│   ├── useFlags.ts                    # TanStack Query hooks
+│   ├── useToggleFlag.ts
+│   ├── useRemoteConfig.ts
+│   └── useAuditLog.ts
+├── lib/
+│   ├── api.ts                         # API client (fetch wrapper)
+│   ├── auth.ts                        # next-auth config
+│   └── utils.ts
+├── stores/
+│   └── uiStore.ts                     # Zustand (sidebar open, etc.)
+├── types/
+│   ├── flag.ts
+│   ├── config.ts
+│   ├── user.ts
+│   └── org.ts
+└── styles/
+    └── globals.css                    # Tailwind base + CSS vars</pre>
+
+  <h3>Development Roadmap</h3>
+  <div class="roadmap-bar">
+    <span class="roadmap-phase" style="color:var(--green);">Phase 1</span>
+    <span class="roadmap-label">Foundation: Auth, Org/Project model, basic CRUD, SDK keys</span>
+    <div class="roadmap-bar-fill"><div class="roadmap-fill" style="width:100%;background:var(--green);"></div></div>
+    <span style="font-size:12px;color:var(--muted);">4 weeks</span>
+  </div>
+  <div class="roadmap-bar">
+    <span class="roadmap-phase" style="color:var(--blue);">Phase 2</span>
+    <span class="roadmap-label">Dashboard UI: Next.js app, flags list, toggle, config editor</span>
+    <div class="roadmap-bar-fill"><div class="roadmap-fill" style="width:75%;background:var(--blue);"></div></div>
+    <span style="font-size:12px;color:var(--muted);">4 weeks</span>
+  </div>
+  <div class="roadmap-bar">
+    <span class="roadmap-phase" style="color:var(--accent2);">Phase 3</span>
+    <span class="roadmap-label">Real-time: SSE/WebSocket, Redis cache, flag streaming to SDKs</span>
+    <div class="roadmap-bar-fill"><div class="roadmap-fill" style="width:50%;background:var(--accent2);"></div></div>
+    <span style="font-size:12px;color:var(--muted);">3 weeks</span>
+  </div>
+  <div class="roadmap-bar">
+    <span class="roadmap-phase" style="color:var(--amber);">Phase 4</span>
+    <span class="roadmap-label">Targeting: User segments, percentage rollout, custom rules</span>
+    <div class="roadmap-bar-fill"><div class="roadmap-fill" style="width:35%;background:var(--amber);"></div></div>
+    <span style="font-size:12px;color:var(--muted);">3 weeks</span>
+  </div>
+  <div class="roadmap-bar">
+    <span class="roadmap-phase" style="color:var(--cyan);">Phase 5</span>
+    <span class="roadmap-label">Analytics: Evaluation tracking, A/B results, SDK health dashboard</span>
+    <div class="roadmap-bar-fill"><div class="roadmap-fill" style="width:20%;background:var(--cyan);"></div></div>
+    <span style="font-size:12px;color:var(--muted);">3 weeks</span>
+  </div>
+  <div class="roadmap-bar">
+    <span class="roadmap-phase" style="color:var(--pink);">Phase 6</span>
+    <span class="roadmap-label">Enterprise: SSO, RBAC, audit logs, private cloud deploy, billing</span>
+    <div class="roadmap-bar-fill"><div class="roadmap-fill" style="width:10%;background:var(--pink);"></div></div>
+    <span style="font-size:12px;color:var(--muted);">6 weeks</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <h3>🤖 AI-Ready Design Prompts</h3>
+  <p>Copy any of these prompts directly into v0.dev, Lovable, Cursor AI, or Figma AI to generate the frontend automatically.</p>
+
+  <h4>Prompt 1 — Main Dashboard (v0.dev / Lovable)</h4>
+  <div class="highlight">
+    <pre style="margin:0;white-space:pre-wrap;font-size:13px;">Build a dark-mode SaaS dashboard for a feature flag management platform called "FlagFlow".
+
+Tech: Next.js 14, TypeScript, Tailwind CSS, shadcn/ui, Lucide icons.
+
+Layout:
+- Fixed left sidebar (240px wide) with: logo, org switcher, project switcher, nav links
+- Nav items: Dashboard, Feature Flags, Remote Config, Segments, Analytics, Audit Logs, API Keys, Settings
+- Top bar: breadcrumb, global search (CMD+K), notification bell, user avatar dropdown
+- Main content area with fluid width
+
+Dashboard page content:
+- Stats row: Total Flags (24), Active (18), Evaluations Today (2.4M), Connected SDKs (5)
+- Recent Activity table: flag name, environment badge (prod=red/staging=amber/dev=green), toggle status, time ago, actor
+- Quick Action buttons: "New Flag", "New Config", "View Analytics"
+- SDK Health section: list of connected SDKs with language icon, version, last seen, status dot
+
+Design system:
+- Background: #0a0a0f, Cards: #1a1a26, Borders: rgba(255,255,255,0.07)
+- Accent: #6c63ff, Success: #22d3a5, Warning: #fbbf24, Danger: #f87171
+- Font: Inter, weights 400/500/600/700
+- Cards with 1px border, 12px radius, 24px padding
+- Subtle glassmorphism on modals only
+
+Production environment must have a visible red indicator/badge to prevent accidental changes.
+Flag toggles should use a custom animated switch component with 200ms spring transition.
+Include skeleton loading states for all data tables.</pre>
+  </div>
+
+  <h4>Prompt 2 — Feature Flags List Page (Cursor AI)</h4>
+  <div class="highlight">
+    <pre style="margin:0;white-space:pre-wrap;font-size:13px;">Create a React component FlagListPage.tsx for a feature flag management SaaS.
+
+Requirements:
+- Header: "Feature Flags" title, "+ Create Flag" button (opens modal)
+- Filter bar: search input, Environment dropdown (All/Dev/Staging/Prod), Status dropdown (All/Enabled/Disabled), Tags multiselect
+- Data table using @tanstack/react-table with columns:
+  * Flag Key (monospace font, copy button on hover)
+  * Description (truncated to 1 line)
+  * Type badge (boolean/string/number/json)
+  * Rollout % (mini progress bar)
+  * Status toggle switch (animated, optimistic update)
+  * Environment badges (colored dots)
+  * Last modified (relative time)
+  * Actions menu (Edit, Duplicate, Archive, Delete)
+- Pagination: 20 per page
+- Keyboard shortcut: CMD+N to create new flag
+- Empty state: flag icon + "No feature flags yet" + "Create your first flag" CTA
+- Loading state: skeleton rows matching table layout
+
+Data fetching: React Query useQuery hook, endpoint GET /api/v1/flags
+Toggle mutation: useMutation with optimistic update and rollback on error
+Toast notifications: "Flag enabled in Production" on success, error toast on failure
+
+TypeScript types:
+interface FeatureFlag {
+  id: string; key: string; description: string;
+  enabled: boolean; type: 'boolean'|'string'|'number'|'json';
+  rolloutPercentage: number; environment: string;
+  tags: string[]; updatedAt: string; updatedBy: string;
+}
+
+Style: Tailwind CSS dark theme, dense table rows (44px height), hover highlight rgba(255,255,255,0.03)</pre>
+  </div>
+
+  <h4>Prompt 3 — Landing Page (Lovable / v0.dev)</h4>
+  <div class="highlight">
+    <pre style="margin:0;white-space:pre-wrap;font-size:13px;">Design a developer-focused SaaS landing page for "FlagFlow" — a feature flag and remote config platform.
+
+Inspired by: Vercel, Linear, LaunchDarkly, Supabase.
+Style: Dark mode, minimal, premium, glassmorphism accents.
+
+Sections (in order):
+
+1. HERO
+- Gradient headline: "Ship fearlessly. Control everything."
+- Subheadline: "Feature flags and remote config for modern engineering teams."
+- Two CTAs: primary "Start for free" (purple), secondary "View demo" (ghost)
+- Animated code snippet showing SDK usage in JS
+- Live dashboard preview mockup (screenshot with glow effect)
+
+2. PROBLEM (3 pain point cards with icon + headline + 1-sentence desc)
+
+3. SOLUTION (feature highlights with icon, title, description — 6 items in 2 columns)
+- Real-time flag evaluation
+- Percentage rollouts
+- User targeting rules
+- Remote configuration
+- A/B testing
+- Audit logs + compliance
+
+4. SDK SHOWCASE (tabbed: JS/TS, Python, Go, Java, React)
+- Code block per tab with syntax highlighting
+
+5. PRICING (3 tiers: Free / Pro $49/mo / Enterprise)
+- Pro tier highlighted with purple border
+
+6. TESTIMONIALS (3 quote cards)
+
+7. FAQ (accordion, 6 questions)
+
+8. CTA SECTION: "Deploy with confidence today" + signup form
+
+9. FOOTER: Logo, links, social icons
+
+Colors: bg #0a0a0f, accent #6c63ff, text #e8e8f0, muted #8888aa
+Font: Inter (Google Fonts)
+Animations: Framer Motion — fade-in-up on scroll, hero code typing effect</pre>
+  </div>
+
+  <h4>Prompt 4 — Complete Figma Design System (Figma AI)</h4>
+  <div class="highlight">
+    <pre style="margin:0;white-space:pre-wrap;font-size:13px;">Create a Figma design system for "FlagFlow" — a B2B developer tool SaaS platform.
+
+TOKENS:
+Colors: 
+  bg-primary: #0a0a0f, bg-card: #1a1a26, bg-card-hover: #22223a
+  accent: #6c63ff, accent-light: #a78bfa
+  success: #22d3a5, warning: #fbbf24, danger: #f87171, info: #60a5fa
+  text-primary: #e8e8f0, text-muted: #8888aa
+  border: rgba(255,255,255,0.07), border-strong: rgba(255,255,255,0.12)
+
+Typography:
+  Display: Inter 800 48px  |  H1: 700 32px  |  H2: 700 24px
+  H3: 600 18px  |  Body: 400 15px  |  Small: 400 13px
+  Code: Fira Code 400 13px  |  Label: 600 11px uppercase
+
+Spacing: 4, 8, 12, 16, 24, 32, 48, 64px
+Border Radius: 6px (input), 10px (card), 16px (modal), 24px (large card)
+
+COMPONENTS TO CREATE:
+1. FlagToggle — off state, on state, loading, disabled
+2. StatusBadge — enabled/disabled/partial/archived/live
+3. EnvBadge — dev (green), staging (amber), production (red)
+4. DataTable — with header, row hover, selected row, loading skeleton
+5. CodeSnippet — dark bg, language label, copy button
+6. MetricCard — icon, big number, label, trend indicator
+7. Sidebar — collapsed (icons only), expanded (icons + labels)
+8. CommandPalette — search input, result groups, keyboard shortcuts
+9. Modal — small, medium, large variants with overlay
+10. CreateFlagForm — name, key (auto-generated), description, type, default value
+
+Pages to design:
+1. Landing page (desktop + mobile)
+2. Dashboard overview
+3. Feature Flags list
+4. Flag detail + targeting rules
+5. Remote Config list + JSON editor
+6. Analytics dashboard
+7. Audit logs
+8. Settings / team management</pre>
+  </div>
+
+  <div class="divider"></div>
+
+  <h3>API Integration Strategy</h3>
+  <div class="card">
+    <table class="feature-table">
+      <thead><tr><th>Layer</th><th>Tool</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>HTTP Client</td><td>Custom fetch wrapper + ky</td><td>Base request with auth headers, error normalization</td></tr>
+        <tr><td>Server State</td><td>TanStack Query</td><td>All GET endpoints — caching, background refresh, optimistic updates</td></tr>
+        <tr><td>Mutations</td><td>TanStack Mutation</td><td>Toggle, create, update, delete with optimistic UI</td></tr>
+        <tr><td>Real-time</td><td>EventSource (SSE)</td><td>Flag change stream — no polling needed</td></tr>
+        <tr><td>Auth Tokens</td><td>httpOnly cookies</td><td>JWT stored server-side, never in localStorage</td></tr>
+        <tr><td>API Types</td><td>Zod + inferred TypeScript</td><td>Runtime validation of API responses</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>State Management Architecture</h3>
+  <div class="grid-2">
+    <div class="card">
+      <h4>TanStack Query (Server State)</h4>
+      <ul class="styled">
+        <li><strong>useFlags(projectId, env)</strong> → flag list with polling</li>
+        <li><strong>useFlag(flagId)</strong> → individual flag detail</li>
+        <li><strong>useRemoteConfigs()</strong> → config list</li>
+        <li><strong>useAuditLog()</strong> → paginated log</li>
+        <li><strong>useAnalytics()</strong> → metrics, invalidated on flag change</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Zustand (UI State)</h4>
+      <ul class="styled">
+        <li><strong>sidebar.collapsed</strong> → persisted in localStorage</li>
+        <li><strong>commandPalette.open</strong> → global CMD+K</li>
+        <li><strong>activeEnvironment</strong> → persisted per project</li>
+        <li><strong>toasts</strong> → notification queue</li>
+        <li><strong>selectedFlags</strong> → bulk action state</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="highlight" style="text-align:center;padding:40px;">
+    <p style="font-size:1.8rem;font-weight:800;color:var(--text);margin-bottom:12px;">🚀 Ready to Build FlagFlow</p>
+    <p style="font-size:1rem;max-width:600px;margin:0 auto 24px;">This document contains everything needed to go from the existing Node.js backend to a production-grade commercial SaaS platform competitive with LaunchDarkly and Flagsmith.</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <span class="tag tag-purple" style="font-size:13px;padding:8px 16px;">10 Phases Complete</span>
+      <span class="tag tag-green" style="font-size:13px;padding:8px 16px;">4 AI Prompts Included</span>
+      <span class="tag tag-blue" style="font-size:13px;padding:8px 16px;">Production-Ready Specs</span>
+      <span class="tag tag-amber" style="font-size:13px;padding:8px 16px;">Full Component Library</span>
+    </div>
+  </div>
+
+</section>
+
+  </div><!-- end .content -->
+  </div><!-- end .main-content -->
+</div><!-- end .page-container -->
+
+</body>
+</html>

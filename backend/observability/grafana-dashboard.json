@@ -1,0 +1,57 @@
+{
+  "title": "FlagFlow — Production Observability",
+  "uid": "flagflow-prod-ops",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Flag Evaluations / sec by Environment",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (environment) (rate(flagflow_evaluations_total[1m]))",
+          "legendFormat": "{{environment}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Evaluation Latency (P95, ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, environment) (rate(flagflow_evaluations_latency_seconds_bucket[5m]))) * 1000",
+          "legendFormat": "p95 {{environment}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "gauge",
+      "title": "Redis Flag Cache Hit Ratio (%)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "(sum(rate(flagflow_cache_hits_total[5m])) / clamp_min(sum(rate(flagflow_cache_hits_total[5m])) + sum(rate(flagflow_cache_misses_total[5m])), 1)) * 100",
+          "legendFormat": "Cache Hit %"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "SDK Rate-Limit Rejections (HTTP 429)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(flagflow_ratelimit_rejected_total[1m]))",
+          "legendFormat": "429/sec"
+        }
+      ]
+    }
+  ]
+}

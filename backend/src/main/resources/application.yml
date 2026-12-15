@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: FeFlagAndReConfig
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-exception: false
+
+secret:
+  key: ${JWT_SECRET:}
+
+jwt:
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+
+app:
+  swagger:
+    enabled: ${SWAGGER_ENABLED:true}
+
+rate-limit:
+  sdk:
+    requests-per-minute: ${SDK_RATE_LIMIT_PER_MINUTE:120}
+    window-seconds: ${SDK_RATE_LIMIT_WINDOW_SECONDS:60}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SWAGGER_ENABLED:true}
+    operationsSorter: method
+    tagsSorter: alpha
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    tags:
+      application: flagflow
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never

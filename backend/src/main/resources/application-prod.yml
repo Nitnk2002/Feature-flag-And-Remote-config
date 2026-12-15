@@ -1,0 +1,47 @@
+spring:
+  data:
+    mongodb:
+      auto-index-creation: true
+      uri: ${MONGODB_URI:}
+    redis:
+      url: ${REDIS_URI:}
+      timeout: 2s
+      connect-timeout: 2s
+
+secret:
+  key: ${JWT_SECRET:}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+
+app:
+  swagger:
+    enabled: ${SWAGGER_ENABLED:false}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    tags:
+      application: flagflow
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    root: WARN
+    com.nitnk.FeFlagAndReConfig: INFO

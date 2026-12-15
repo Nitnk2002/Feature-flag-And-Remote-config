@@ -1,0 +1,13 @@
+spring:
+  data:
+    mongodb:
+      auto-index-creation: true
+      uri: mongodb://localhost:27017/feature_flag_remote_config_test
+    redis:
+      url: redis://localhost:6379
+
+secret:
+  key: "TestOnlySecretKeyForUnitTestsMustBeAtLeast32BytesLong!"
+
+cors:
+  allowed-origins: "http://localhost:3000,http://localhost:5173"

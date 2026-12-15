@@ -1,0 +1,22 @@
+spring:
+  data:
+    mongodb:
+      auto-index-creation: true
+      uri: ${MONGODB_URI:mongodb://localhost:27017/feature_flag_remote_config}
+      database: feature_flag_remote_config
+    redis:
+      url: ${REDIS_URI:redis://localhost:6379}
+      timeout: 2s
+      connect-timeout: 2s
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+
+app:
+  swagger:
+    enabled: ${SWAGGER_ENABLED:true}
+
+logging:
+  level:
+    root: INFO
+    com.nitnk.FeFlagAndReConfig: DEBUG
