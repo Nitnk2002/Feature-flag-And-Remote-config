@@ -13,6 +13,51 @@ public final class FlagFlowEmailTemplates {
     public record EmailContent(String subject, String html, String text) {
     }
 
+    public static EmailContent buildSignupOtpEmail(String recipientName, String otpCode) {
+        String safeName = escapeHtml(recipientName != null && !recipientName.isBlank() ? recipientName : "there");
+        String safeOtp = escapeHtml(otpCode);
+
+        String subject = "Your FlagFlow verification code: " + safeOtp;
+
+        String body = """
+                <div style="display:inline-block;padding:4px 10px;border-radius:6px;background-color:#e6f0ff;border:1px solid #bfd9ff;color:#0055b8;font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:16px;">
+                  Email Verification &middot; One-Time Code
+                </div>
+                <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;font-weight:600;color:#171717;letter-spacing:-0.02em;">
+                  Verify your email address
+                </h1>
+                <p style="margin:0 0 18px 0;font-size:14px;line-height:1.6;color:#4b5563;">
+                  Hi %s, enter the 6-digit verification code below to finish creating your FlagFlow workspace.
+                </p>
+                <div style="background-color:#111318;border:1px solid #262a34;border-radius:8px;padding:18px 16px;margin:0 0 18px 0;text-align:center;">
+                  <div style="font-size:11px;font-weight:600;color:#9ca3af;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">
+                    6-Digit Verification Code
+                  </div>
+                  <div style="font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.28em;color:#f3f4f6;">
+                    %s
+                  </div>
+                </div>
+                <div style="background-color:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.5;color:#92400e;">
+                  This code expires in <strong>10 minutes</strong> and allows up to 5 attempts. Never share this code with anyone.
+                </div>
+                """.formatted(safeName, safeOtp);
+
+        String text = """
+                FlagFlow — Email Verification
+
+                Hi %s,
+
+                Your 6-digit FlagFlow verification code is: %s
+
+                This code expires in 10 minutes. Never share this code with anyone.
+                """.formatted(
+                recipientName != null && !recipientName.isBlank() ? recipientName : "there",
+                otpCode
+        );
+
+        return new EmailContent(subject, wrapLayout("Your FlagFlow verification code: " + safeOtp, body), text);
+    }
+
     public static EmailContent buildPasswordResetEmail(String recipientName, String resetToken, String resetUrl) {
         String safeName = escapeHtml(recipientName != null && !recipientName.isBlank() ? recipientName : "there");
         String safeToken = escapeHtml(resetToken);

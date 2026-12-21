@@ -173,6 +173,7 @@ public class TeamService {
         newUser.setName(name.trim());
         newUser.setUsername(email);
         newUser.setEmail(email);
+        newUser.setEmailVerified(true);
         newUser.setPassword(passwordEncoder.encode(password));
         newUser.setRole(invitation.getRole() != null ? invitation.getRole() : UserRole.VIEWER);
         newUser.setOrgId(invitation.getOrgId());

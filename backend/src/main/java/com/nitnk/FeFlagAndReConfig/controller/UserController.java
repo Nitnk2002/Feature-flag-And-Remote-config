@@ -71,6 +71,12 @@ public class UserController {
     private final String githubRedirectUri;
     private TokenRevocationService tokenRevocationService;
     private TeamService teamService;
+    private boolean requireSignupOtp;
+
+    @Value("${app.auth.require-signup-otp:false}")
+    public void setRequireSignupOtp(boolean requireSignupOtp) {
+        this.requireSignupOtp = requireSignupOtp;
+    }
 
     @Autowired(required = false)
     public void setTokenRevocationService(TokenRevocationService tokenRevocationService) {
@@ -119,6 +125,39 @@ public class UserController {
         this.githubRedirectUri = githubRedirectUri;
     }
 
+    @Operation(summary = "Send 6-digit signup verification OTP via email")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Verification OTP generated and emailed"),
+            @ApiResponse(responseCode = "400", description = "Invalid email or resend cooldown active"),
+            @ApiResponse(responseCode = "409", description = "Email already registered")
+    })
+    @PostMapping("/signup/send-otp")
+    public ResponseEntity<Map<String, Object>> sendSignupOtp(@RequestBody Map<String, String> payload) {
+        String email = payload != null ? payload.get("email") : null;
+        String name = payload != null ? payload.get("name") : null;
+        UserService.SignupOtpResult result = userService.sendSignupOtp(email, name);
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("message", "A 6-digit verification code has been sent to your email.");
+        body.put("emailSent", result.emailSent());
+        if (!isProdProfile() && result.rawOtp() != null) {
+            body.put("devOtp", result.rawOtp());
+        }
+        return ResponseEntity.ok(body);
+    }
+
+    @Operation(summary = "Verify 6-digit email OTP and create account")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Email verified and user registered"),
+            @ApiResponse(responseCode = "400", description = "Invalid/expired OTP or validation error"),
+            @ApiResponse(responseCode = "409", description = "Username or email already exists")
+    })
+    @PostMapping("/signup/verify")
+    public ResponseEntity<Map<String, String>> verifySignupOtp(@Valid @RequestBody UserSignupRequest user) {
+        userService.verifySignupOtpAndRegister(user);
+        return new ResponseEntity<>(Map.of("message", "Email verified and account created successfully"), HttpStatus.CREATED);
+    }
+
     @Operation(summary = "Register a new user", description = "Creates a user with the least-privileged VIEWER role (client-supplied role is ignored) and provisions an isolated organization and default project.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "User registered successfully"),
@@ -127,7 +166,11 @@ public class UserController {
     })
     @PostMapping("/signup")
     public ResponseEntity<Map<String, String>> signup(@Valid @RequestBody UserSignupRequest user) {
-        userService.saveEntry(user);
+        if (requireSignupOtp) {
+            userService.verifySignupOtpAndRegister(user);
+        } else {
+            userService.saveEntry(user);
+        }
         return new ResponseEntity<>(Map.of("message", "User registered successfully"), HttpStatus.CREATED);
     }
 

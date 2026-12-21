@@ -22,6 +22,8 @@ cors:
 
 app:
   frontend-url: ${APP_FRONTEND_URL:http://localhost:3000}
+  auth:
+    require-signup-otp: ${SIGNUP_OTP_REQUIRED:false}
   swagger:
     enabled: ${SWAGGER_ENABLED:true}
 

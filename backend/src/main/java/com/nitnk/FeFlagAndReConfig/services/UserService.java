@@ -16,6 +16,7 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -23,7 +24,15 @@ public class UserService {
 
     private static final String PASSWORD_RESET_PREFIX = "PWD-RESET:";
     private static final long PASSWORD_RESET_TTL_SECONDS = 900L; // 15 minutes
+    private static final String SIGNUP_OTP_PREFIX = "SIGNUP-OTP:";
+    private static final String SIGNUP_OTP_COOLDOWN_PREFIX = "SIGNUP-OTP-CD:";
+    private static final long SIGNUP_OTP_TTL_SECONDS = 600L; // 10 minutes
+    private static final long SIGNUP_OTP_COOLDOWN_SECONDS = 60L;
+    private static final int SIGNUP_OTP_MAX_ATTEMPTS = 5;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+    public record SignupOtpResult(String rawOtp, boolean emailSent) {
+    }
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -60,8 +69,12 @@ public class UserService {
     }
 
     public void saveEntry(UserSignupRequest user) {
+        saveEntry(user, false);
+    }
+
+    private void saveEntry(UserSignupRequest user, boolean emailVerified) {
         String normalizedUsername = user.getUsername() != null ? user.getUsername().trim() : null;
-        String normalizedEmail = user.getEmail() != null ? user.getEmail().trim().toLowerCase() : null;
+        String normalizedEmail = user.getEmail() != null ? user.getEmail().trim().toLowerCase(Locale.ROOT) : null;
 
         if (normalizedUsername == null || normalizedUsername.isBlank()) {
             throw new IllegalArgumentException("Username is required");
@@ -80,10 +93,97 @@ public class UserService {
         userEntity.setPassword(passwordEncoder.encode(user.getPassword()));
         // Never allow clients to self-assign privileged roles during public signup
         userEntity.setRole(UserRole.VIEWER);
+        userEntity.setEmailVerified(emailVerified);
         userEntity.setCreatedAt(LocalDateTime.now());
 
         provisionOrgAndProject(userEntity);
         userRepository.save(userEntity);
+    }
+
+    public SignupOtpResult sendSignupOtp(String email, String name) {
+        if (redisService == null) {
+            throw new IllegalStateException("Email verification service is unavailable");
+        }
+        if (email == null || email.isBlank() || !email.contains("@")) {
+            throw new IllegalArgumentException("A valid email address is required");
+        }
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        if (userRepository.existsByEmail(normalizedEmail) || userRepository.existsByUsername(normalizedEmail)) {
+            throw new DuplicateResourceException("An account with this email already exists: " + normalizedEmail);
+        }
+
+        String cooldownKey = SIGNUP_OTP_COOLDOWN_PREFIX + normalizedEmail;
+        if (redisService.get(cooldownKey, String.class) != null) {
+            throw new IllegalArgumentException("Please wait 60 seconds before requesting another verification code.");
+        }
+
+        int code = 100000 + SECURE_RANDOM.nextInt(900000);
+        String rawOtp = String.valueOf(code);
+        String otpKey = SIGNUP_OTP_PREFIX + normalizedEmail;
+        redisService.set(otpKey, sha256Hex(rawOtp) + ":0", SIGNUP_OTP_TTL_SECONDS);
+        redisService.set(cooldownKey, "1", SIGNUP_OTP_COOLDOWN_SECONDS);
+
+        boolean emailSent = resendEmailService != null
+                && resendEmailService.sendSignupOtpEmail(normalizedEmail, name, rawOtp);
+        return new SignupOtpResult(rawOtp, emailSent);
+    }
+
+    public void verifySignupOtpAndRegister(UserSignupRequest user) {
+        if (redisService == null) {
+            throw new IllegalStateException("Email verification service is unavailable");
+        }
+        String email = user.getEmail() != null && !user.getEmail().isBlank()
+                ? user.getEmail()
+                : user.getUsername();
+        if (email == null || email.isBlank() || !email.contains("@")) {
+            throw new IllegalArgumentException("A valid email address is required");
+        }
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        String rawOtp = user.getOtp() != null ? user.getOtp().trim() : "";
+        if (!rawOtp.matches("^\\d{6}$")) {
+            throw new IllegalArgumentException("A valid 6-digit verification code is required");
+        }
+
+        String otpKey = SIGNUP_OTP_PREFIX + normalizedEmail;
+        String stored = redisService.get(otpKey, String.class);
+        if (stored == null || !stored.contains(":")) {
+            throw new IllegalArgumentException("Verification code expired or not found. Please request a new code.");
+        }
+
+        String[] parts = stored.split(":", 2);
+        String expectedHash = parts[0];
+        int attempts;
+        try {
+            attempts = Integer.parseInt(parts[1]);
+        } catch (NumberFormatException e) {
+            attempts = 0;
+        }
+        if (attempts >= SIGNUP_OTP_MAX_ATTEMPTS) {
+            redisService.delete(otpKey);
+            throw new IllegalArgumentException("Too many invalid attempts. Please request a new verification code.");
+        }
+
+        String candidateHash = sha256Hex(rawOtp);
+        boolean matches = MessageDigest.isEqual(
+                expectedHash.getBytes(StandardCharsets.UTF_8),
+                candidateHash.getBytes(StandardCharsets.UTF_8)
+        );
+        if (!matches) {
+            int nextAttempts = attempts + 1;
+            if (nextAttempts >= SIGNUP_OTP_MAX_ATTEMPTS) {
+                redisService.delete(otpKey);
+                throw new IllegalArgumentException("Too many invalid attempts. Please request a new verification code.");
+            }
+            redisService.set(otpKey, expectedHash + ":" + nextAttempts, SIGNUP_OTP_TTL_SECONDS);
+            throw new IllegalArgumentException("Invalid verification code");
+        }
+
+        redisService.delete(otpKey);
+        redisService.delete(SIGNUP_OTP_COOLDOWN_PREFIX + normalizedEmail);
+        if (user.getEmail() == null || user.getEmail().isBlank()) {
+            user.setEmail(normalizedEmail);
+        }
+        saveEntry(user, true);
     }
 
     public UserEntity findOrCreateOAuthUser(String username, String email, String displayName) {
@@ -114,6 +214,7 @@ public class UserService {
         SECURE_RANDOM.nextBytes(randomSecret);
         userEntity.setPassword(passwordEncoder.encode(Base64.getUrlEncoder().withoutPadding().encodeToString(randomSecret)));
         userEntity.setRole(UserRole.VIEWER);
+        userEntity.setEmailVerified(normalizedEmail != null);
         userEntity.setCreatedAt(LocalDateTime.now());
 
         provisionOrgAndProject(userEntity);

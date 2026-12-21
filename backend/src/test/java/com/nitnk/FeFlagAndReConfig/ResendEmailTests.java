@@ -2,7 +2,9 @@ package com.nitnk.FeFlagAndReConfig;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nitnk.FeFlagAndReConfig.dto.request.UserSignupRequest;
 import com.nitnk.FeFlagAndReConfig.entity.OrganizationEntity;
+import com.nitnk.FeFlagAndReConfig.entity.ProjectEntity;
 import com.nitnk.FeFlagAndReConfig.entity.TeamInvitationEntity;
 import com.nitnk.FeFlagAndReConfig.entity.UserEntity;
 import com.nitnk.FeFlagAndReConfig.enums.UserRole;
@@ -19,6 +21,7 @@ import com.nitnk.FeFlagAndReConfig.utils.FlagFlowEmailTemplates;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -77,6 +80,12 @@ class ResendEmailTests {
         assertTrue(invite.html().contains("EDITOR"));
         assertTrue(invite.html().contains("Accept Invitation"));
         assertTrue(invite.text().contains("inv_xyz_789"));
+
+        FlagFlowEmailTemplates.EmailContent otp = FlagFlowEmailTemplates.buildSignupOtpEmail("Ada", "482913");
+        assertEquals("Your FlagFlow verification code: 482913", otp.subject());
+        assertTrue(otp.html().contains("#111318"));
+        assertTrue(otp.html().contains("482913"));
+        assertTrue(otp.text().contains("482913"));
     }
 
     @Test
@@ -211,5 +220,66 @@ class ResendEmailTests {
                 eq("EDITOR"),
                 eq((String) inviteResp.get("inviteToken"))
         );
+    }
+
+    @Test
+    void signupOtp_sendsThemedEmail_verifiesOnce_andBlocksInvalidAttempts() {
+        UserService userService = new UserService(
+                userRepository, passwordEncoder, organizationService, projectService, redisService);
+        userService.setResendEmailService(mockResendEmailService);
+
+        when(userRepository.existsByEmail("ada@flagflow.dev")).thenReturn(false);
+        when(userRepository.existsByUsername("ada@flagflow.dev")).thenReturn(false);
+        when(redisService.get("SIGNUP-OTP-CD:ada@flagflow.dev", String.class)).thenReturn(null);
+        when(mockResendEmailService.sendSignupOtpEmail(eq("ada@flagflow.dev"), eq("Ada"), anyString()))
+                .thenReturn(true);
+
+        UserService.SignupOtpResult otpResult = userService.sendSignupOtp("ada@flagflow.dev", "Ada");
+        assertTrue(otpResult.emailSent());
+        assertTrue(otpResult.rawOtp().matches("^\\d{6}$"));
+        verify(mockResendEmailService).sendSignupOtpEmail("ada@flagflow.dev", "Ada", otpResult.rawOtp());
+
+        ArgumentCaptor<String> storedCaptor = ArgumentCaptor.forClass(String.class);
+        verify(redisService).set(eq("SIGNUP-OTP:ada@flagflow.dev"), storedCaptor.capture(), eq(600L));
+        String storedRecord = storedCaptor.getValue();
+        assertFalse(storedRecord.contains(otpResult.rawOtp()), "Raw OTP must never be stored in Redis");
+
+        // Wrong OTP fails and increments attempt counter
+        when(redisService.get("SIGNUP-OTP:ada@flagflow.dev", String.class)).thenReturn(storedRecord);
+        UserSignupRequest badReq = new UserSignupRequest();
+        badReq.setName("Ada");
+        badReq.setUsername("ada@flagflow.dev");
+        badReq.setEmail("ada@flagflow.dev");
+        badReq.setPassword("StrongPass123!");
+        badReq.setOtp("000000".equals(otpResult.rawOtp()) ? "111111" : "000000");
+
+        assertThrows(IllegalArgumentException.class, () -> userService.verifySignupOtpAndRegister(badReq));
+        verify(userRepository, never()).save(any());
+
+        // Correct OTP succeeds and sets emailVerified = true
+        when(redisService.get("SIGNUP-OTP:ada@flagflow.dev", String.class)).thenReturn(storedRecord);
+        OrganizationEntity org = new OrganizationEntity();
+        org.setId("org-ada");
+        ProjectEntity proj = new ProjectEntity();
+        proj.setId("proj-ada");
+        when(organizationService.getOrgBySlug("ada")).thenReturn(null);
+        when(organizationService.createOrganization(anyString(), eq("ada"), eq("hobby"))).thenReturn(org);
+        when(projectService.createProject(eq("org-ada"), anyString(), eq("web-app"), anyString())).thenReturn(proj);
+        when(passwordEncoder.encode("StrongPass123!")).thenReturn("$2a$hashed");
+
+        UserSignupRequest goodReq = new UserSignupRequest();
+        goodReq.setName("Ada");
+        goodReq.setUsername("ada@flagflow.dev");
+        goodReq.setEmail("ada@flagflow.dev");
+        goodReq.setPassword("StrongPass123!");
+        goodReq.setOtp(otpResult.rawOtp());
+
+        userService.verifySignupOtpAndRegister(goodReq);
+
+        ArgumentCaptor<UserEntity> savedCaptor = ArgumentCaptor.forClass(UserEntity.class);
+        verify(userRepository).save(savedCaptor.capture());
+        assertTrue(savedCaptor.getValue().isEmailVerified());
+        assertEquals(UserRole.VIEWER, savedCaptor.getValue().getRole());
+        verify(redisService).delete("SIGNUP-OTP:ada@flagflow.dev");
     }
 }

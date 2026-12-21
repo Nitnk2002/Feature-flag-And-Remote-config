@@ -30,6 +30,7 @@ public class UserEntity {
     private String password;
     private String companyName;
     private UserRole role;
+    private boolean emailVerified;
 
     @Indexed
     private String orgId;

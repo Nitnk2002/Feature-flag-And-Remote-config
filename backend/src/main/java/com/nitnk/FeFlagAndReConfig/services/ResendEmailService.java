@@ -75,6 +75,15 @@ public class ResendEmailService {
         return !apiKey.isBlank();
     }
 
+    public boolean sendSignupOtpEmail(String toEmail, String recipientName, String otpCode) {
+        if (toEmail == null || toEmail.isBlank() || !toEmail.contains("@")) {
+            return false;
+        }
+        FlagFlowEmailTemplates.EmailContent content =
+                FlagFlowEmailTemplates.buildSignupOtpEmail(recipientName, otpCode);
+        return sendEmail(toEmail.trim(), content);
+    }
+
     public boolean sendPasswordResetEmail(String toEmail, String recipientName, String rawResetToken) {
         if (toEmail == null || toEmail.isBlank() || !toEmail.contains("@")) {
             log.debug("Skipping password reset email: no valid email address on account");

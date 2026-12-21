@@ -27,4 +27,7 @@ public class UserSignupRequest {
 
     // Ignored on signup to prevent privilege escalation; retained for payload backwards compatibility
     private UserRole role;
+
+    // 6-digit email verification OTP (required when SIGNUP_OTP_REQUIRED=true or via /signup/verify)
+    private String otp;
 }
