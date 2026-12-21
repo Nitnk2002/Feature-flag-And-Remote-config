@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.net.InetAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -21,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -37,6 +40,7 @@ public class WebhookService {
         this.objectMapper = objectMapper;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
+                .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
     }
 
@@ -45,13 +49,11 @@ public class WebhookService {
     }
 
     public WebhookEntity createWebhook(String projectId, String name, String url, String secret, List<String> events, String createdBy) {
-        if (url == null || (!url.startsWith("https://") && !url.startsWith("http://"))) {
-            throw new IllegalArgumentException("Webhook URL must start with http:// or https://");
-        }
+        String sanitizedUrl = validateWebhookUrl(url);
         WebhookEntity webhook = new WebhookEntity();
         webhook.setProjectId(projectId);
         webhook.setName(name != null && !name.isBlank() ? name.trim() : "Webhook");
-        webhook.setUrl(url.trim());
+        webhook.setUrl(sanitizedUrl);
         webhook.setSecret(secret != null && !secret.isBlank() ? secret.trim() : null);
         webhook.setEvents(events != null && !events.isEmpty()
                 ? events
@@ -94,8 +96,81 @@ public class WebhookService {
         }
     }
 
+    /**
+     * Validates webhook destination URLs against SSRF targets (loopback, private, link-local,
+     * multicast, and internal hostnames). Checked both on creation and prior to outbound dispatch.
+     */
+    public String validateWebhookUrl(String url) {
+        if (url == null || url.isBlank()) {
+            throw new IllegalArgumentException("Webhook URL must start with http:// or https://");
+        }
+        String trimmed = url.trim();
+        if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) {
+            throw new IllegalArgumentException("Webhook URL must start with http:// or https://");
+        }
+        URI uri;
+        try {
+            uri = URI.create(trimmed);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid webhook URL format", e);
+        }
+        if (uri.getUserInfo() != null) {
+            throw new IllegalArgumentException("Webhook URL must not contain userinfo credentials");
+        }
+        String host = uri.getHost();
+        if (host == null || host.isBlank()) {
+            throw new IllegalArgumentException("Webhook URL must include a valid host");
+        }
+        String lowerHost = host.toLowerCase(Locale.ROOT);
+        if (lowerHost.equals("localhost") || lowerHost.endsWith(".localhost")
+                || lowerHost.endsWith(".local") || lowerHost.endsWith(".internal")) {
+            throw new IllegalArgumentException("Webhook URL cannot target local or internal hosts");
+        }
+        try {
+            for (InetAddress addr : InetAddress.getAllByName(host)) {
+                if (isDisallowedAddress(addr)) {
+                    throw new IllegalArgumentException("Webhook URL cannot target private, loopback, or link-local IP addresses");
+                }
+            }
+        } catch (UnknownHostException ignored) {
+            // Host could not be resolved at registration time (e.g. offline test); dispatch re-checks before connecting.
+        }
+        return trimmed;
+    }
+
+    private boolean isDisallowedAddress(InetAddress addr) {
+        if (addr.isAnyLocalAddress() || addr.isLoopbackAddress() || addr.isLinkLocalAddress()
+                || addr.isSiteLocalAddress() || addr.isMulticastAddress()) {
+            return true;
+        }
+        byte[] raw = addr.getAddress();
+        if (raw.length == 4) {
+            int b0 = raw[0] & 0xFF;
+            int b1 = raw[1] & 0xFF;
+            // 0.0.0.0/8 ("this network") and 100.64.0.0/10 (CGNAT)
+            if (b0 == 0 || (b0 == 100 && b1 >= 64 && b1 <= 127)) {
+                return true;
+            }
+        } else if (raw.length == 16) {
+            int firstByte = raw[0] & 0xFF;
+            // Unique local IPv6 (fc00::/7)
+            if ((firstByte & 0xFE) == 0xFC) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void sendWebhook(WebhookEntity hook, String eventType, String resourceKey, String actor) {
         try {
+            String targetUrl = validateWebhookUrl(hook.getUrl());
+            InetAddress[] resolved = InetAddress.getAllByName(URI.create(targetUrl).getHost());
+            for (InetAddress addr : resolved) {
+                if (isDisallowedAddress(addr)) {
+                    throw new IllegalArgumentException("Blocked webhook dispatch to disallowed address");
+                }
+            }
+
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("event", eventType);
             body.put("projectId", hook.getProjectId());
@@ -107,7 +182,7 @@ public class WebhookService {
 
             String json = objectMapper.writeValueAsString(body);
             HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
-                    .uri(URI.create(hook.getUrl()))
+                    .uri(URI.create(targetUrl))
                     .timeout(Duration.ofSeconds(5))
                     .header("Content-Type", "application/json")
                     .header("X-FlagFlow-Event", eventType)

@@ -1,6 +1,7 @@
 package com.nitnk.FeFlagAndReConfig.controller;
 
 import com.nitnk.FeFlagAndReConfig.config.OpenApiConfig;
+import com.nitnk.FeFlagAndReConfig.dto.response.WebhookResponse;
 import com.nitnk.FeFlagAndReConfig.entity.WebhookEntity;
 import com.nitnk.FeFlagAndReConfig.services.AuthorizationService;
 import com.nitnk.FeFlagAndReConfig.services.WebhookService;
@@ -32,18 +33,22 @@ public class WebhookController {
 
     @Operation(summary = "List project webhooks")
     @GetMapping
-    public ResponseEntity<List<WebhookEntity>> listWebhooks(@PathVariable String projectId) {
+    public ResponseEntity<List<WebhookResponse>> listWebhooks(@PathVariable String projectId) {
         authorizationService.verifyProjectAccess(projectId);
-        return ResponseEntity.ok(webhookService.listWebhooks(projectId));
+        List<WebhookResponse> response = webhookService.listWebhooks(projectId).stream()
+                .map(WebhookResponse::fromEntity)
+                .toList();
+        return ResponseEntity.ok(response);
     }
 
     @SuppressWarnings("unchecked")
-    @Operation(summary = "Register a new outbound webhook")
+    @Operation(summary = "Register a new outbound webhook (ADMIN/OWNER only)")
     @PostMapping
-    public ResponseEntity<WebhookEntity> createWebhook(
+    public ResponseEntity<WebhookResponse> createWebhook(
             @PathVariable String projectId,
             @RequestBody Map<String, Object> payload) {
         authorizationService.verifyProjectAccess(projectId);
+        authorizationService.requireAdminOrOwner();
         String name = (String) payload.get("name");
         String url = (String) payload.get("url");
         String secret = (String) payload.get("secret");
@@ -51,15 +56,16 @@ public class WebhookController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String actor = auth != null ? auth.getName() : "system";
         WebhookEntity created = webhookService.createWebhook(projectId, name, url, secret, events, actor);
-        return new ResponseEntity<>(created, HttpStatus.CREATED);
+        return new ResponseEntity<>(WebhookResponse.fromEntity(created), HttpStatus.CREATED);
     }
 
-    @Operation(summary = "Delete a webhook")
+    @Operation(summary = "Delete a webhook (ADMIN/OWNER only)")
     @DeleteMapping("/{webhookId}")
     public ResponseEntity<Map<String, String>> deleteWebhook(
             @PathVariable String projectId,
             @PathVariable String webhookId) {
         authorizationService.verifyProjectAccess(projectId);
+        authorizationService.requireAdminOrOwner();
         webhookService.deleteWebhook(projectId, webhookId);
         return ResponseEntity.ok(Map.of("message", "Webhook deleted"));
     }

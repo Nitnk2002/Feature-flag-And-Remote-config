@@ -22,6 +22,9 @@ See [.env.example](../.env.example) for the full template. Never commit `.env` f
 | `SWAGGER_ENABLED` | No (default `false` in prod) | Set `true` only if Swagger UI should be exposed. |
 | `SDK_RATE_LIMIT_PER_MINUTE` | No (default `120`) | Max SDK requests per `(projectId, apiKeyId)` per window. |
 | `SDK_RATE_LIMIT_WINDOW_SECONDS` | No (default `60`) | Fixed-window length in seconds. |
+| `RESEND_API_KEY` | No (recommended) | Resend API key (`re_...`) for password-reset and team-invite emails. |
+| `RESEND_FROM_EMAIL` | No (default `FlagFlow <onboarding@resend.dev>`) | Verified sender identity in Resend. |
+| `APP_FRONTEND_URL` | No (default `http://localhost:3000`) | Public frontend URL used in email action links. |
 
 ## 3. Health & Readiness Probes (Spring Boot Actuator)
 Only the `health` endpoint is exposed, with `show-details: never` so internal hostnames/versions are never leaked:

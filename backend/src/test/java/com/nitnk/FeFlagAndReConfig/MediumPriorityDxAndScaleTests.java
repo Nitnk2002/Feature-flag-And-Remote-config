@@ -3,11 +3,13 @@ package com.nitnk.FeFlagAndReConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nitnk.FeFlagAndReConfig.dto.request.FlagEvaluationRequest;
 import com.nitnk.FeFlagAndReConfig.dto.response.FlagEvaluationResponse;
+import com.nitnk.FeFlagAndReConfig.dto.response.WebhookResponse;
 import com.nitnk.FeFlagAndReConfig.entity.EnvironmentConfig;
 import com.nitnk.FeFlagAndReConfig.entity.FeatureFlagEntity;
 import com.nitnk.FeFlagAndReConfig.entity.SegmentEntity;
 import com.nitnk.FeFlagAndReConfig.entity.TargetingCondition;
 import com.nitnk.FeFlagAndReConfig.entity.TargetingRule;
+import com.nitnk.FeFlagAndReConfig.entity.WebhookEntity;
 import com.nitnk.FeFlagAndReConfig.enums.Environment;
 import com.nitnk.FeFlagAndReConfig.enums.EvaluationReason;
 import com.nitnk.FeFlagAndReConfig.enums.MatchType;
@@ -198,5 +200,23 @@ class MediumPriorityDxAndScaleTests {
 
         assertThrows(IllegalArgumentException.class, () ->
                 webhookService.createWebhook("proj-1", "Bad", "ftp://invalid.local", null, null, "owner"));
+        assertThrows(IllegalArgumentException.class, () ->
+                webhookService.createWebhook("proj-1", "Loopback", "http://127.0.0.1:8080/internal", null, null, "owner"));
+        assertThrows(IllegalArgumentException.class, () ->
+                webhookService.createWebhook("proj-1", "Localhost", "http://localhost:27017", null, null, "owner"));
+        assertThrows(IllegalArgumentException.class, () ->
+                webhookService.createWebhook("proj-1", "Metadata", "http://169.254.169.254/latest/meta-data/", null, null, "owner"));
+        assertThrows(IllegalArgumentException.class, () ->
+                webhookService.createWebhook("proj-1", "PrivateNet", "http://10.0.0.1/admin", null, null, "owner"));
+
+        WebhookEntity entity = new WebhookEntity();
+        entity.setId("wh-1");
+        entity.setProjectId("proj-1");
+        entity.setName("Prod Slack");
+        entity.setUrl("https://hooks.slack.com/services/T00/B00/XXX");
+        entity.setSecret("whsec_super_secret");
+        WebhookResponse dto = WebhookResponse.fromEntity(entity);
+        assertTrue(dto.isHasSecret());
+        assertEquals("https://hooks.slack.com/services/T00/B00/XXX", dto.getUrl());
     }
 }

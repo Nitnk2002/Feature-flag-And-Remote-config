@@ -33,28 +33,31 @@ public class BillingController {
         return ResponseEntity.ok(billingService.getBillingSummary(projectId));
     }
 
-    @Operation(summary = "Process plan checkout and generate an invoice")
+    @Operation(summary = "Process plan checkout and generate an invoice (ADMIN/OWNER only)")
     @PostMapping("/checkout")
     public ResponseEntity<BillingSummaryResponse> checkout(
             @PathVariable String projectId,
             @Valid @RequestBody BillingCheckoutRequest request) {
         authorizationService.verifyProjectAccess(projectId);
+        authorizationService.requireAdminOrOwner();
         return ResponseEntity.ok(billingService.processCheckout(projectId, request));
     }
 
-    @Operation(summary = "Update saved payment method")
+    @Operation(summary = "Update saved payment method (ADMIN/OWNER only)")
     @PutMapping("/payment-method")
     public ResponseEntity<BillingSummaryResponse> updatePaymentMethod(
             @PathVariable String projectId,
             @Valid @RequestBody PaymentMethodUpdateRequest request) {
         authorizationService.verifyProjectAccess(projectId);
+        authorizationService.requireAdminOrOwner();
         return ResponseEntity.ok(billingService.updatePaymentMethod(projectId, request));
     }
 
-    @Operation(summary = "Cancel paid subscription and downgrade to Hobby (Free)")
+    @Operation(summary = "Cancel paid subscription and downgrade to Hobby (Free) (ADMIN/OWNER only)")
     @PostMapping("/cancel")
     public ResponseEntity<BillingSummaryResponse> cancelSubscription(@PathVariable String projectId) {
         authorizationService.verifyProjectAccess(projectId);
+        authorizationService.requireAdminOrOwner();
         return ResponseEntity.ok(billingService.cancelSubscription(projectId));
     }
 }

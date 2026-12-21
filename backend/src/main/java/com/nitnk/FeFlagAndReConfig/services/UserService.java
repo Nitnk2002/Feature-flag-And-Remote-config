@@ -30,6 +30,12 @@ public class UserService {
     private final OrganizationService organizationService;
     private final ProjectService projectService;
     private final RedisService redisService;
+    private ResendEmailService resendEmailService;
+
+    @Autowired(required = false)
+    public void setResendEmailService(ResendEmailService resendEmailService) {
+        this.resendEmailService = resendEmailService;
+    }
 
     public UserService(
             UserRepository userRepository,
@@ -132,6 +138,13 @@ public class UserService {
         String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
         String redisKey = PASSWORD_RESET_PREFIX + sha256Hex(rawToken);
         redisService.set(redisKey, user.getUsername(), PASSWORD_RESET_TTL_SECONDS);
+
+        String targetEmail = (user.getEmail() != null && user.getEmail().contains("@"))
+                ? user.getEmail()
+                : (user.getUsername() != null && user.getUsername().contains("@") ? user.getUsername() : null);
+        if (resendEmailService != null && targetEmail != null) {
+            resendEmailService.sendPasswordResetEmail(targetEmail, user.getName(), rawToken);
+        }
         return rawToken;
     }
 

@@ -9,6 +9,7 @@ import com.nitnk.FeFlagAndReConfig.exception.ResourceNotFoundException;
 import com.nitnk.FeFlagAndReConfig.repository.OrganizationRepository;
 import com.nitnk.FeFlagAndReConfig.repository.TeamInvitationRepository;
 import com.nitnk.FeFlagAndReConfig.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,12 @@ public class TeamService {
     private final TeamInvitationRepository invitationRepository;
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
+    private ResendEmailService resendEmailService;
+
+    @Autowired(required = false)
+    public void setResendEmailService(ResendEmailService resendEmailService) {
+        this.resendEmailService = resendEmailService;
+    }
 
     public TeamService(
             UserRepository userRepository,
@@ -113,6 +120,20 @@ public class TeamService {
         invitation.setCreatedAt(LocalDateTime.now());
         TeamInvitationEntity saved = invitationRepository.save(invitation);
 
+        boolean emailSent = false;
+        if (resendEmailService != null) {
+            String orgName = organizationRepository.findById(orgId)
+                    .map(OrganizationEntity::getName)
+                    .orElse("FlagFlow Workspace");
+            emailSent = resendEmailService.sendTeamInvitationEmail(
+                    saved.getEmail(),
+                    orgName,
+                    invitation.getInvitedBy(),
+                    saved.getRole().name(),
+                    rawToken
+            );
+        }
+
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("id", saved.getId());
         resp.put("email", saved.getEmail());
@@ -120,6 +141,7 @@ public class TeamService {
         resp.put("status", saved.getStatus());
         resp.put("expiresAt", saved.getExpiresAt());
         resp.put("inviteToken", rawToken);
+        resp.put("emailSent", emailSent);
         return resp;
     }
 

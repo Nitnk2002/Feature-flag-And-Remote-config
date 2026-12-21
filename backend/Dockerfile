@@ -19,11 +19,14 @@ RUN mvn clean package -DskipTests
 # ==========================================
 FROM eclipse-temurin:17-jre-alpine
 
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
 WORKDIR /app
 
 # Copy the compiled .jar file from the builder stage
-# (Spring Boot usually names it something like target/myapp-0.0.1-SNAPSHOT.jar)
-COPY --from=builder /app/target/*.jar app.jar
+COPY --from=builder --chown=appuser:appgroup /app/target/*.jar app.jar
+
+USER appuser
 
 # Expose port 8080 (Spring Boot's default)
 EXPOSE 8080

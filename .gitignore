@@ -38,10 +38,12 @@ build/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 config/.env
 backend/config/.env
 *.env
 !*.env.example
+!*.env.prod.example
 
 ### Frontend (Next.js / Node) ###
 node_modules/
