@@ -31,5 +31,5 @@ USER appuser
 # Expose port 8080 (Spring Boot's default)
 EXPOSE 8080
 
-# Start the application
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Start the application (uses JAVA_OPTS instead of JAVA_TOOL_OPTIONS to avoid JVM stderr banner)
+ENTRYPOINT ["sh", "-c", "exec java ${JAVA_OPTS:--Xms128m -Xmx512m -XX:+UseContainerSupport} -jar app.jar"]

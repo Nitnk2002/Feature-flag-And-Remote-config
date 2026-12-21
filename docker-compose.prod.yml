@@ -47,7 +47,7 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-FlagFlow <onboarding@resend.dev>}
       SWAGGER_ENABLED: "false"
-      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx512m -XX:+UseContainerSupport"
+      JAVA_OPTS: ${JAVA_OPTS:--Xms128m -Xmx512m -XX:+UseContainerSupport}
     ports:
       - "127.0.0.1:${BACKEND_HOST_PORT:-8081}:8080"
 
