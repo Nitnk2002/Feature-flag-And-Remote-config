@@ -48,7 +48,12 @@ export default function RegisterPage() {
     try {
       await apiFetch("/auth/signup", {
         method: "POST",
-        body: JSON.stringify({ name, username: email, password }),
+        body: JSON.stringify({
+          name: name.trim(),
+          username: email.trim(),
+          email: email.trim(),
+          password,
+        }),
       });
       toast.success("Account created! Please sign in.");
       router.push("/login");
@@ -156,12 +161,12 @@ export default function RegisterPage() {
 
             <div>
               <label htmlFor="reg-email" className="block text-[13px] font-medium mb-1" style={{ color: "var(--ink)" }}>
-                Username or Email
+                Email
               </label>
               <input
                 id="reg-email"
-                type="text"
-                autoComplete="username"
+                type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.dev"
