@@ -45,8 +45,9 @@ public class JwtFilter extends OncePerRequestFilter {
             return;
         }
 
-        // SDK endpoints are exclusively authenticated by ApiKeyFilter
-        if (request.getRequestURI().startsWith("/api/client")) {
+        // SDK endpoints are exclusively authenticated by ApiKeyFilter; public auth routes handle credentials directly
+        String uri = request.getRequestURI();
+        if (uri.startsWith("/api/client") || uri.startsWith("/api/auth/")) {
             filterChain.doFilter(request, response);
             return;
         }

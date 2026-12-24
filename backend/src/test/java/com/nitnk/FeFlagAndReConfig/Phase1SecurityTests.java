@@ -318,4 +318,22 @@ class Phase1SecurityTests {
         assertEquals("proj-1", cached.getProjectId());
         assertEquals(Environment.PRODUCTION, cached.getEnvironment());
     }
+
+    @Test
+    void jwtFilter_allowsPublicAuthEndpointsEvenWithExpiredBearerHeader() throws Exception {
+        JwtUtil expiredJwtUtil = new JwtUtil();
+        ReflectionTestUtils.setField(expiredJwtUtil, "secretKey", "TestOnlySecretKeyForUnitTestsMustBeAtLeast32BytesLong!");
+        ReflectionTestUtils.setField(expiredJwtUtil, "expirationMs", -60_000L);
+        String expiredToken = expiredJwtUtil.generateToken("alice");
+
+        JwtFilter filter = new JwtFilter(userDetailsService, expiredJwtUtil);
+        MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/auth/login");
+        req.addHeader("Authorization", "Bearer " + expiredToken);
+        MockHttpServletResponse res = new MockHttpServletResponse();
+
+        filter.doFilter(req, res, filterChain);
+
+        assertEquals(200, res.getStatus());
+        verify(filterChain).doFilter(req, res);
+    }
 }

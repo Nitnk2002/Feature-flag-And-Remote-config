@@ -91,7 +91,10 @@ export const apiFetch = async (endpoint: string, options: RequestInit = {}, isRe
     ...(options.headers as Record<string, string> | undefined),
   };
 
-  if (token) {
+  const isPublicAuthEndpoint =
+    endpoint.startsWith("/auth/") && !endpoint.startsWith("/auth/logout");
+
+  if (token && !isPublicAuthEndpoint) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
